@@ -74,11 +74,12 @@ import { Bot, LoaderCircle, MessageCircle, SquarePlus, Send, X, Mic, MicOff, Bra
       </div>
     </div>
 
-    <div class="border-b border-neon-yellow/20 bg-neon-yellow/10 px-4 py-3 text-xs leading-relaxed text-[#d8d8d8]">
-      Disclaimer: I am not the biological lui.z. I am a limited artificial clone with narrow capabilities, answering only from public-site facts. Outputs may be wrong, incomplete, unsafe, or outdated. Use at your own risk. Do not share secrets, private data, credentials, employer-confidential information, or personal information. Messages are sent to third-party AI infrastructure to generate replies. Luiz is not responsible for decisions, losses, damages, or actions taken from this chat.
-    </div>
+    <details class="shrink-0 border-b border-neon-yellow/20 bg-neon-yellow/10 text-xs leading-relaxed text-[#d8d8d8]">
+      <summary class="cursor-pointer px-4 py-2"><span class="inline-block max-w-[calc(100%-1.5rem)] truncate align-middle">Disclaimer: I am a limited artificial clone. Read more…</span></summary>
+      <p class="max-h-[30dvh] overflow-y-auto px-4 pb-3">Disclaimer: I am not the biological lui.z. I am a limited artificial clone with narrow capabilities, answering only from public-site facts. Outputs may be wrong, incomplete, unsafe, or outdated. Use at your own risk. Do not share secrets, private data, credentials, employer-confidential information, or personal information. Messages are sent to third-party AI infrastructure to generate replies. Luiz is not responsible for decisions, losses, damages, or actions taken from this chat.</p>
+    </details>
 
-    <div id="chat-log" class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 overscroll-y-contain sm:max-h-80 sm:min-h-64 sm:flex-initial" aria-live="polite">
+    <div id="chat-log" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 overscroll-y-contain sm:max-h-80 sm:min-h-64 sm:flex-initial" aria-live="polite">
       <div class="flex-1 min-h-0" id="chat-spacer"></div>
       <div class="flex flex-col gap-2 chat-greeting-group">
         <p class="max-w-[85%] rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm leading-relaxed text-[#e0e0e0]">
@@ -94,7 +95,8 @@ import { Bot, LoaderCircle, MessageCircle, SquarePlus, Send, X, Mic, MicOff, Bra
     </div>
 
     <form id="chat-form" class="border-t border-white/10 p-3">
-      <div id="chat-turnstile" class="cf-turnstile mb-3 flex justify-center" data-theme="dark"></div>
+      <button id="chat-verify" type="button" class="hidden mb-3 rounded border border-white/20 px-3 py-2 text-xs text-[#d8d8d8] hover:border-neon-yellow">Verify you are human</button>
+      <div id="chat-turnstile" class="cf-turnstile hidden mb-3 flex justify-center" data-theme="dark"></div>
       
       <div class="flex flex-col rounded border border-white/10 bg-black/70 focus-within:border-neon-cyan transition duration-200">
         <label class="sr-only" for="chat-message">Message</label>
