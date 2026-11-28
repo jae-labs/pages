@@ -43,8 +43,8 @@ describe('ChatBot component contract', () => {
     expect(chatBotComponent).toContain('Do not share secrets');
   });
 
-  test('preserves the greeting and suggested prompts', () => {
-    expect(chatBotComponent).toContain('How can I help you today?');
+  test('preserves the suggested prompts without the greeting', () => {
+    expect(chatBotComponent).not.toContain('How can I help you today?');
     expect(chatBotComponent).toContain('chat-suggest-btn');
     expect(chatBotComponent).toContain('What is lui.z?');
     expect(chatBotComponent).toContain('Any session or usage limits?');
