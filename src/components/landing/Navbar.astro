@@ -165,7 +165,7 @@ const mobileItems = menuItems;
 >
   <div class="absolute inset-0 cyber-grid opacity-20 pointer-events-none"></div>
   
-  <div class="flex flex-col items-center justify-center min-h-screen py-16 px-6">
+  <div class="flex flex-col items-center min-h-screen min-h-[100dvh] pt-20 pb-8 px-6">
     <nav class="flex flex-col items-center w-full relative z-10">
       {mobileItems.map((item) => (
         <a href={`/#${item.id}`} class="nav-link w-full py-3.5 border-b border-white/5 flex flex-col items-center group hover:bg-white/[0.02] transition-all first:border-t">
@@ -174,8 +174,8 @@ const mobileItems = menuItems;
       ))}
     </nav>
  
-    <div class="absolute bottom-8 left-0 right-0 w-full text-center flex flex-col items-center z-10">
-       <div class="flex gap-7 sm:gap-10 text-[#444]">
+    <div class="mt-8 w-full text-center flex flex-col items-center relative z-10">
+       <div class="flex gap-5 sm:gap-10 text-[#444]">
           <a href="https://github.com/luiz1361" target="_blank" rel="noopener noreferrer" class="hover:text-neon-yellow transition-colors" aria-label="GitHub profile" title="GitHub">
             <GitHubIcon size={24} />
           </a>

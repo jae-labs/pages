@@ -36,13 +36,16 @@ describe('ChatBot component contract', () => {
   });
 
   test('preserves the disclaimer copy', () => {
+    expect(chatBotComponent).toContain('<details');
+    expect(chatBotComponent).toContain('<summary');
+    expect(chatBotComponent).toContain('Disclaimer: Read before sharing anything.');
     expect(chatBotComponent).toContain('I am not the biological lui.z');
     expect(chatBotComponent).toContain('limited artificial clone');
     expect(chatBotComponent).toContain('Do not share secrets');
   });
 
-  test('preserves the greeting and suggested prompts', () => {
-    expect(chatBotComponent).toContain('How can I help you today?');
+  test('preserves the suggested prompts without the greeting', () => {
+    expect(chatBotComponent).not.toContain('How can I help you today?');
     expect(chatBotComponent).toContain('chat-suggest-btn');
     expect(chatBotComponent).toContain('What is lui.z?');
     expect(chatBotComponent).toContain('Any session or usage limits?');
@@ -65,6 +68,7 @@ describe('ChatBot component contract', () => {
 
   test('includes the disabled Deep thinking button and its custom tooltip', () => {
     expect(chatBotComponent).toContain('aria-label="Deep thinking (Disabled)"');
+    expect(chatBotComponent).toContain('Deep "thinking"');
     expect(chatBotComponent).toContain('disabled');
     expect(chatBotComponent).toContain('Enterprise feature. Contact us for unparallel reasoning capacity.');
   });
