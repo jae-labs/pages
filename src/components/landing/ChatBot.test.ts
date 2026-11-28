@@ -38,6 +38,7 @@ describe('ChatBot component contract', () => {
   test('preserves the disclaimer copy', () => {
     expect(chatBotComponent).toContain('<details');
     expect(chatBotComponent).toContain('<summary');
+    expect(chatBotComponent).toContain('AI clone. Don’t share sensitive info.');
     expect(chatBotComponent).toContain('I am not the biological lui.z');
     expect(chatBotComponent).toContain('limited artificial clone');
     expect(chatBotComponent).toContain('Do not share secrets');
