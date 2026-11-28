@@ -35,8 +35,10 @@ const mobileItems = menuItems;
            data-search-trigger
            class="hover:text-white transition-all py-1 border-b border-transparent hover:border-neon-yellow whitespace-nowrap text-[11px] xl:text-xs 2xl:text-[13px] font-black uppercase tracking-[0.12em] text-[#858585] flex items-center gap-1"
            aria-label="Search"
+           aria-keyshortcuts="Meta+K Control+K"
+           title="Search (⌘K)"
          >
-           <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+           <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
            <span>⌘K</span>
          </button>
       </div>
@@ -103,12 +105,12 @@ const mobileItems = menuItems;
         </div>
       </a>
 
-      <a href="/tools" data-social="tools" class="relative group hover:text-neon-yellow transition-colors flex items-center justify-center" aria-label="Network Tools">
+      <a href="/tools" data-social="tools" class="relative group hover:text-neon-yellow transition-colors flex items-center justify-center" aria-label="Network Tools" aria-keyshortcuts="Meta+J Control+J">
         <Wrench size="100%" class="w-[18px] h-[18px] xl:w-[20px] xl:h-[20px] 2xl:w-[22px] 2xl:h-[22px]" stroke-width={1.75} />
         <div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center pointer-events-none z-[999]" role="tooltip">
           <div class="w-1.5 h-1.5 bg-[#0f0f0f] border-l border-t border-white/10 rotate-45 -mb-[3px] z-10"></div>
           <div class="bg-[#0f0f0f] border border-white/10 rounded-md px-2 py-1 text-[10px] text-[#bbb] shadow-[0_4px_15px_rgba(0,0,0,0.5)] whitespace-nowrap">
-            Tools
+            Tools (⌘J)
           </div>
         </div>
       </a>
@@ -120,9 +122,10 @@ const mobileItems = menuItems;
       data-tools-mobile
       class="2xl:hidden absolute right-24 w-10 h-10 flex items-center justify-center text-[#858585] hover:text-neon-yellow transition-colors z-[700]"
       aria-label="Network Tools"
-      title="Tools"
+      aria-keyshortcuts="Meta+J Control+J"
+      title="Tools (⌘J)"
     >
-      <Wrench size={18} stroke-width={2} />
+      <Wrench size={18} stroke-width={2} aria-hidden="true" />
     </a>
 
     {/* Mobile Search Button */}
@@ -130,8 +133,10 @@ const mobileItems = menuItems;
       data-search-trigger
       class="2xl:hidden absolute right-12 w-10 h-10 flex items-center justify-center text-[#858585] hover:text-neon-yellow transition-colors z-[700]"
       aria-label="Search"
+      aria-keyshortcuts="Meta+K Control+K"
+      title="Search (⌘K)"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
     </button>
 
     {/* Sandwich Menu Toggle - Mobile Only */}
@@ -195,6 +200,8 @@ const mobileItems = menuItems;
 </div>
 
 <script>
+  import { navigate } from 'astro:transitions/client';
+
   const initNavbar = () => {
     type NavbarWindow = Window & typeof globalThis & {
       __cleanupNavbarEscape?: () => void;
@@ -254,17 +261,25 @@ const mobileItems = menuItems;
       link.addEventListener('click', closeMenu);
     });
 
-    const handleEscape = (e: KeyboardEvent) => {
+    const handleKeydown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeMenu();
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        if (window.location.pathname.replace(/\/$/, '') !== '/tools') {
+          void navigate('/tools');
+        }
       }
     };
 
-    window.addEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handleKeydown);
 
     // Save escape handler reference globally to clean it up before ClientRouter swaps the DOM
     navbarWindow.__cleanupNavbarEscape = () => {
-      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handleKeydown);
     };
   };
 
