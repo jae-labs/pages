@@ -113,6 +113,8 @@ const makeChatElements = () => {
   const input = new FakeElement();
   const log = new FakeElement();
   const submit = new FakeElement();
+  const verify = new FakeElement();
+  verify.classList.add('hidden');
   const sendIcon = new FakeElement();
   const loadingIcon = new FakeElement();
   submit.setQueryResult('.chat-send-icon', sendIcon);
@@ -134,6 +136,7 @@ const makeChatElements = () => {
   doc.setElement('chat-message', input);
   doc.setElement('chat-log', log);
   doc.setElement('chat-submit', submit);
+  doc.setElement('chat-verify', verify);
   doc.setElement('chat-character-count', characterCount);
   doc.setElement('chat-turnstile', turnstile);
   doc.setElement('chat-mic', mic);
@@ -148,6 +151,7 @@ const makeChatElements = () => {
     input,
     log,
     submit,
+    verify,
     sendIcon,
     loadingIcon,
     characterCount,
@@ -412,14 +416,14 @@ describe('initChatBot – Turnstile fallback', () => {
     await vi.waitFor(() => expect(submit.disabled).toBe(false));
   });
 
-  test('disables submit and renders widget when Turnstile is available', () => {
-    const { doc, toggle, submit } = makeChatElements();
+  test('starts verification only when the visitor clicks verify', () => {
+    const { doc, toggle, submit, verify } = makeChatElements();
     const widgetContainer = new FakeElement();
     doc.setElement('chat-turnstile', widgetContainer);
 
     const turnstile = {
       render: vi.fn(() => 'widget-id'),
-      reset: vi.fn(),
+      remove: vi.fn(),
       getResponse: vi.fn(() => 'token'),
     };
 
@@ -428,17 +432,45 @@ describe('initChatBot – Turnstile fallback', () => {
 
     toggle.dispatchEvent(new Event('click'));
 
+    expect(turnstile.render).not.toHaveBeenCalled();
+    expect(verify.classList.contains('hidden')).toBe(false);
+    expect(submit.disabled).toBe(true);
+    verify.dispatchEvent(new Event('click'));
+
     expect(turnstile.render).toHaveBeenCalledWith(
       widgetContainer,
       expect.objectContaining({ sitekey: '1x00000000000000000000AA', theme: 'dark' }),
     );
     expect(submit.disabled).toBe(true);
   });
+
+  test('requires another click after a verification token expires', () => {
+    const { doc, toggle, verify, submit } = makeChatElements();
+    let expire: (() => void) | undefined;
+    const turnstile = {
+      render: vi.fn((_element: Element, options: { 'expired-callback'?: () => void }) => {
+        expire = options['expired-callback'];
+        return 'widget-id';
+      }),
+      remove: vi.fn(),
+      getResponse: vi.fn(() => 'token'),
+    };
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ getTurnstile: () => turnstile }));
+    toggle.dispatchEvent(new Event('click'));
+    verify.dispatchEvent(new Event('click'));
+    expire?.();
+    expect(submit.disabled).toBe(true);
+    expect(verify.classList.contains('hidden')).toBe(false);
+    expect(turnstile.render).toHaveBeenCalledTimes(1);
+    verify.dispatchEvent(new Event('click'));
+    expect(turnstile.remove).toHaveBeenCalledWith('widget-id');
+    expect(turnstile.render).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('initChatBot – submission flow', () => {
   test('submits to /api/chat, appends messages, hides Turnstile after verification, and toggles loading icons', async () => {
-    const { doc, toggle, form, input, log, submit, sendIcon, loadingIcon, turnstile } = makeChatElements();
+    const { doc, toggle, verify, form, input, log, submit, sendIcon, loadingIcon, turnstile } = makeChatElements();
 
     let onVerified: ((token: string) => void) | undefined;
     const fetchMock = vi
@@ -457,7 +489,7 @@ describe('initChatBot – submission flow', () => {
         onVerified = options.callback;
         return 'widget-id';
       }),
-      reset: vi.fn(),
+      remove: vi.fn(),
       getResponse: vi.fn(() => 'turnstile-token'),
     };
 
@@ -470,6 +502,7 @@ describe('initChatBot – submission flow', () => {
     initChatBot(doc as unknown as ChatDocumentLike, runtime);
 
     toggle.dispatchEvent(new Event('click'));
+    verify.dispatchEvent(new Event('click'));
     onVerified?.('verified-token');
     await vi.waitFor(() => expect(submit.disabled).toBe(false));
     input.value = 'Hello clone';
@@ -493,7 +526,7 @@ describe('initChatBot – submission flow', () => {
     expect((log.appendedChildren[0] as FakeElement).textContent).toBe('Hello clone');
     expect((log.appendedChildren[1] as FakeElement).innerHTML).toContain('Clone reply');
     expect(turnstile.classList.contains('hidden')).toBe(true);
-    expect(turnstileApi.reset).not.toHaveBeenCalled();
+    expect(turnstileApi.remove).not.toHaveBeenCalled();
     expect(sendIcon.classList.contains('hidden')).toBe(false);
     expect(loadingIcon.classList.contains('hidden')).toBe(true);
     expect(submit.disabled).toBe(false);
@@ -582,7 +615,7 @@ describe('initChatBot – clear action', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(log.appendedChildren).toHaveLength(1);
-    expect(turnstile.classList.contains('hidden')).toBe(false);
+    expect(turnstile.classList.contains('hidden')).toBe(true);
   });
 });
 
