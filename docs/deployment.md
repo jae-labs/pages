@@ -6,7 +6,7 @@ Cloudflare Pages project `jae-pages` serves static Astro output from `dist/` and
 
 ## CI and release
 
-- [CI](../.github/workflows/ci.yml) runs a frozen install and `pnpm check` on pushes and pull requests targeting `main` and on manual dispatch.
+- [CI](../.github/workflows/ci.yml) runs a frozen install and `pnpm check` on pushes to `main`, pull requests targeting any branch, and manual dispatch.
 - [Release](../.github/workflows/release.yml) builds and deploys production from `main`. Same-repository pull requests targeting `main` deploy a preview and post a PR comment on success. Manual dispatch uses production for `main` and preview for other refs.
 - Release runs are grouped by Git ref, so production and pull requests have independent queues. A newer queued run may replace an older pending run for the same ref.
 - Cloudflare Pages previews use an `X-Robots-Tag: noindex` header by default. See [Cloudflare preview indexing](https://developers.cloudflare.com/pages/configuration/preview-deployments/#preview-indexing-by-search-engines).
