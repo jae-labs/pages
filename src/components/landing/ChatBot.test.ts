@@ -32,10 +32,13 @@ describe('ChatBot component contract', () => {
     expect(chatBotComponent).toContain('id="chat-submit"');
     expect(chatBotComponent).toContain('id="chat-character-count"');
     expect(chatBotComponent).toContain('id="chat-turnstile"');
+    expect(chatBotComponent).toContain('id="chat-verify"');
     expect(chatBotComponent).toContain('id="chat-mic"');
   });
 
   test('preserves the disclaimer copy', () => {
+    expect(chatBotComponent).toContain('<details');
+    expect(chatBotComponent).toContain('<summary');
     expect(chatBotComponent).toContain('I am not the biological lui.z');
     expect(chatBotComponent).toContain('limited artificial clone');
     expect(chatBotComponent).toContain('Do not share secrets');
