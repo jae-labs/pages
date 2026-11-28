@@ -44,7 +44,6 @@ The floating chatbot is a satirical clone of `lui.z`, not a general assistant an
 ## Request and failure handling
 
 - `GET /api/chat` reports the current cooldown. `POST /api/chat` accepts a text prompt of at most 1,200 characters after trimming.
-- The disclaimer can be expanded from its one-line summary. When Turnstile is available, visitors start verification with the Verify button before sending their first message; a verified session avoids repeating the check until a new session is started.
 - Each prompt is sent with public-site context. The upstream request has a 20-second deadline.
 - A verification failure returns `400`. A saturated rate-limit window returns `429` and `Retry-After`. A rate-limit storage failure returns `503`. An inference failure returns `502` with a generic visitor-facing message.
 - Pages Functions logs record the inference failure category, upstream HTTP status when available, and elapsed time. These diagnostics exclude prompts, responses, verification tokens, and credentials.

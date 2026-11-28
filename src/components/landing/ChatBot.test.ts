@@ -32,7 +32,6 @@ describe('ChatBot component contract', () => {
     expect(chatBotComponent).toContain('id="chat-submit"');
     expect(chatBotComponent).toContain('id="chat-character-count"');
     expect(chatBotComponent).toContain('id="chat-turnstile"');
-    expect(chatBotComponent).toContain('id="chat-verify"');
     expect(chatBotComponent).toContain('id="chat-mic"');
   });
 
@@ -68,6 +67,7 @@ describe('ChatBot component contract', () => {
 
   test('includes the disabled Deep thinking button and its custom tooltip', () => {
     expect(chatBotComponent).toContain('aria-label="Deep thinking (Disabled)"');
+    expect(chatBotComponent).toContain('Deep "thinking"');
     expect(chatBotComponent).toContain('disabled');
     expect(chatBotComponent).toContain('Enterprise feature. Contact us for unparallel reasoning capacity.');
   });

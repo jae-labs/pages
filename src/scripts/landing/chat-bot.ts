@@ -13,7 +13,7 @@ interface TurnstileOptions {
 
 interface TurnstileLike {
   render: (container: Element, options: TurnstileOptions) => string;
-  remove: (widgetId: string) => void;
+  reset: (widgetId: string | null) => void;
   getResponse: (widgetId: string | null) => string;
 }
 
@@ -288,7 +288,6 @@ export const initChatBot = (
   const input = doc.getElementById('chat-message');
   const log = doc.getElementById('chat-log');
   const submit = doc.getElementById('chat-submit');
-  const verify = doc.getElementById('chat-verify');
   const characterCount = doc.getElementById('chat-character-count');
 
   if (
@@ -300,7 +299,6 @@ export const initChatBot = (
     !isChatInput(input) ||
     !isChatLog(log) ||
     !isChatButton(submit) ||
-    !isChatButton(verify) ||
     !isChatCount(characterCount)
   )
     return;
@@ -450,7 +448,6 @@ export const initChatBot = (
     }
 
     container?.classList.remove('hidden');
-    verify.classList.add('hidden');
 
     const turnstile = runtime.getTurnstile();
     if (!turnstile) {
@@ -468,25 +465,18 @@ export const initChatBot = (
           theme: 'dark',
           callback: () => {
             isTurnstileVerified = true;
-            container.classList.add('hidden');
             setLoading(Boolean(activeRequest));
           },
           'expired-callback': () => {
             isTurnstileVerified = false;
-            container.classList.add('hidden');
-            verify.classList.remove('hidden');
             setLoading(Boolean(activeRequest));
           },
           'error-callback': () => {
             isTurnstileVerified = false;
-            container.classList.add('hidden');
-            verify.classList.remove('hidden');
             setLoading(Boolean(activeRequest));
           },
           'timeout-callback': () => {
             isTurnstileVerified = false;
-            container.classList.add('hidden');
-            verify.classList.remove('hidden');
             setLoading(Boolean(activeRequest));
           },
         });
@@ -512,20 +502,16 @@ export const initChatBot = (
     log.scrollTop = log.scrollHeight;
   };
 
-  const prepareTurnstile = () => {
+  const resetTurnstile = () => {
     const turnstile = runtime.getTurnstile();
     if (turnstile && turnstileWidgetId !== null) {
       try {
-        turnstile.remove(turnstileWidgetId);
+        isTurnstileVerified = false;
+        turnstile.reset(turnstileWidgetId);
       } catch {
-        // The widget may already have been removed by the browser.
+        isTurnstileVerified = true;
       }
     }
-    turnstileWidgetId = null;
-    isTurnstileVerified = !turnstile;
-    getContainerWithClassList('chat-turnstile')?.classList.add('hidden');
-    verify.classList.toggle('hidden', !turnstile);
-    setLoading(Boolean(activeRequest));
   };
 
   const submitMessage = async (messageText: string) => {
@@ -574,7 +560,6 @@ export const initChatBot = (
         if (body.clientSessionSignature) {
           clientSessionSignature = body.clientSessionSignature;
           getContainerWithClassList('chat-turnstile')?.classList.add('hidden');
-          verify.classList.add('hidden');
         }
         captureIfConsented(runtime, 'chatbot_response_received', {
           reply_length: body.reply.length,
@@ -599,6 +584,8 @@ export const initChatBot = (
         ) {
           clientSessionId = `${Date.now()}:${runtime.randomUUID()}`;
           clientSessionSignature = null;
+          resetTurnstile();
+          renderTurnstile();
         }
       }
     } catch {
@@ -609,7 +596,7 @@ export const initChatBot = (
     } finally {
       if (activeRequest === request) {
         activeRequest = undefined;
-        if (clientSessionSignature === null) prepareTurnstile();
+        if (clientSessionSignature === null) resetTurnstile();
         setLoading(false);
         input.focus();
       }
@@ -658,7 +645,7 @@ export const initChatBot = (
       if (clientSessionId === null) {
         clientSessionId = `${Date.now()}:${runtime.randomUUID()}`;
       }
-      if (clientSessionSignature === null && turnstileWidgetId === null) prepareTurnstile();
+      renderTurnstile();
       adjustChatPanelForVisualViewport();
     } else {
       captureIfConsented(runtime, 'chatbot_closed');
@@ -673,10 +660,6 @@ export const initChatBot = (
 
   toggle.addEventListener('click', () => setOpen(panel.classList.contains('hidden')));
   close.addEventListener('click', () => setOpen(false));
-  verify.addEventListener('click', () => {
-    if (turnstileWidgetId !== null) prepareTurnstile();
-    renderTurnstile();
-  });
 
   clear.addEventListener('click', () => {
     activeRequest?.abort();
@@ -706,7 +689,8 @@ export const initChatBot = (
     captureIfConsented(runtime, 'chatbot_history_cleared');
     clientSessionId = `${Date.now()}:${runtime.randomUUID()}`;
     clientSessionSignature = null;
-    prepareTurnstile();
+    resetTurnstile();
+    renderTurnstile();
     setLoading(false);
   });
 
@@ -734,13 +718,7 @@ export const initChatBot = (
       };
       if (el.classList.contains('chat-suggest-btn')) {
         const questionText = el.textContent?.trim();
-        if (questionText && !isTurnstileVerified) {
-          input.value = questionText;
-          updateCharacterCount();
-          input.focus();
-        } else if (questionText) {
-          submitMessage(questionText);
-        }
+        if (questionText) submitMessage(questionText);
       }
     }
   });
