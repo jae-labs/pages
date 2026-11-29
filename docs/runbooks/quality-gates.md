@@ -1,6 +1,7 @@
 # Quality Gates
 
 Run `pnpm check` before completing code changes. CI uses the same command after a frozen install.
+CI also checks workflow files with actionlint before installing project dependencies.
 
 ## Checks
 
