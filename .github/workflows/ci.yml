@@ -62,3 +62,14 @@ jobs:
           PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.PAGES_PUBLIC_TURNSTILE_SITE_KEY }}
         run: pnpm check
 
+  repository-checks:
+    name: Repository checks
+    if: ${{ always() }}
+    needs: [check]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all CI jobs to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
