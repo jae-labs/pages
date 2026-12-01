@@ -4,12 +4,12 @@
 
 Cloudflare Pages project `jae-pages` serves static Astro output from `dist/` and runs `functions/api/chat.ts`. Production is [justanother.engineer](https://justanother.engineer). The hero video is delivered as HLS from `media.justanother.engineer`.
 
-## CI and release
+## CI and deploy
 
 - [CI](../.github/workflows/ci.yml) validates GitHub Actions workflows with actionlint, then runs a frozen install and `pnpm check` on pushes to `main`, pull requests targeting any branch, and manual dispatch. New runs cancel older runs for the same ref; reruns use separate groups.
-- CI and release skip Honeycomb build telemetry when its API key is unavailable, including for fork pull requests. Telemetry failures do not block the quality checks or deployment.
-- [Release](../.github/workflows/release.yml) builds and deploys production from `main`. Same-repository pull requests targeting `main` deploy a preview and post a PR comment on success. Manual dispatch uses production for `main` and preview for other refs.
-- Release runs are grouped by Git ref, so production and pull requests have independent queues. A newer queued run may replace an older pending run for the same ref.
+- CI and Deploy skip Honeycomb build telemetry when its API key is unavailable, including for fork pull requests. Telemetry failures do not block the quality checks or deployment.
+- [Deploy](../.github/workflows/deploy.yml) builds and deploys production from `main`. Same-repository pull requests targeting `main` deploy a preview and post a PR comment on success. Manual dispatch uses production for `main` and preview for other refs.
+- Deploy runs are grouped by Git ref, so production and pull requests have independent queues. A newer queued run may replace an older pending run for the same ref.
 - Cloudflare Pages previews use an `X-Robots-Tag: noindex` header by default. See [Cloudflare preview indexing](https://developers.cloudflare.com/pages/configuration/preview-deployments/#preview-indexing-by-search-engines).
 
 ## Build and deployment settings
@@ -21,8 +21,8 @@ Cloudflare Pages project `jae-pages` serves static Astro output from `dist/` and
 | `PAGES_PUBLIC_SENTRY_DSN` | `PUBLIC_SENTRY_DSN` | Browser monitoring and Pages Functions |
 | `PAGES_SENTRY_AUTH_TOKEN` | `SENTRY_AUTH_TOKEN` | Build-time source map upload |
 | `PAGES_PUBLIC_TURNSTILE_SITE_KEY` | `PUBLIC_TURNSTILE_SITE_KEY` | Browser verification widget |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Wrangler action inputs | Release deploy step |
-| `HONEYCOMB_API_KEY` | Build telemetry action | CI and release |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Wrangler action inputs | Deploy step |
+| `HONEYCOMB_API_KEY` | Build telemetry action | CI and Deploy |
 
 `PUBLIC_GA_TRACKING_ID` and `PUBLIC_VIDEO_HLS_URL` are optional build overrides with defaults in source. The workflows do not supply these overrides.
 
@@ -30,10 +30,10 @@ Cloudflare Pages project `jae-pages` serves static Astro output from `dist/` and
 
 | Binding | Provisioning | Scope |
 | --- | --- | --- |
-| `NVN_LLM_TOKEN` | Release writes it from `PAGES_NVN_LLM_TOKEN` | Required for chat POSTs |
+| `NVN_LLM_TOKEN` | Deploy writes it from `PAGES_NVN_LLM_TOKEN` | Required for chat POSTs |
 | `RATE_LIMIT_KV` | Configured in the Pages project | Required for chat POSTs |
-| `TURNSTILE_SECRET_KEY` | Release writes it from `PAGES_TURNSTILE_SECRET_KEY` when present | Enables server-side verification |
-| `PUBLIC_SENTRY_DSN` | Release writes it from `PAGES_PUBLIC_SENTRY_DSN` | Functions monitoring |
+| `TURNSTILE_SECRET_KEY` | Deploy writes it from `PAGES_TURNSTILE_SECRET_KEY` when present | Enables server-side verification |
+| `PUBLIC_SENTRY_DSN` | Deploy writes it from `PAGES_PUBLIC_SENTRY_DSN` | Functions monitoring |
 
 The workflow uses its shell variable `CLOUDFLARE_PAGES_ENV` to select where to write secrets. If Functions monitoring uses a runtime variable of the same name to select a sampling rate, configure that variable separately in Pages. Verify the bindings in both environments when changing deploy configuration. Keep credential values in the secret store. The repository records the GitHub-to-Pages handoff. Upstream secret sync and the media origin are managed outside this repository.
 

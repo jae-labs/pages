@@ -120,7 +120,7 @@ src/styles/global.css          Tailwind theme tokens and global effects
 functions/api/chat.ts          Cloudflare Pages Function for the chat endpoint
 public/                        static passthrough assets
 .github/workflows/ci.yml       linting, typechecking, testing, and build validation
-.github/workflows/release.yml  production and preview deployments to Cloudflare Pages
+.github/workflows/deploy.yml   production and preview deployments to Cloudflare Pages
 ```
 
 ## Reference Docs
