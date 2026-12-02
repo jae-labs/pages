@@ -85,8 +85,15 @@ jobs:
           PUBLIC_SENTRY_DSN: ${{ secrets.PAGES_PUBLIC_SENTRY_DSN }}
           TURNSTILE_SECRET_KEY: ${{ secrets.PAGES_TURNSTILE_SECRET_KEY }}
 
+      - name: Smoke-test deployed homepage and JS
+        id: smoke
+        timeout-minutes: 2
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: node scripts/smoke-pages.mjs
+
       - name: Post Preview URL to PR
-        if: github.event_name == 'pull_request' && steps.deploy.outputs.deployment-url != ''
+        if: github.event_name == 'pull_request' && steps.smoke.outcome == 'success'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # ratchet:actions/github-script@v9.0.0
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
