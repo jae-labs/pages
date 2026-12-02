@@ -1,0 +1,13 @@
+{
+  "ci": {
+    "collect": {
+      "staticDistDir": "./dist",
+      "url": ["http://localhost/"],
+      "numberOfRuns": 1,
+      "settings": {
+        "onlyAudits": ["total-byte-weight", "resource-summary"],
+        "chromeFlags": "--headless --no-proxy-server --host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE localhost\""
+      }
+    }
+  }
+}
