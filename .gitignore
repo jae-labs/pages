@@ -40,3 +40,7 @@ coverage/
 # certificates and keys
 *.pem
 *.key
+
+# Playwright artifacts
+test-results/
+playwright-report/
