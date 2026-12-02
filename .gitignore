@@ -44,3 +44,7 @@ coverage/
 # Playwright artifacts
 test-results/
 playwright-report/
+
+# Lighthouse artifacts and CI metrics cache
+.lighthouseci/
+.lighthouse-metrics/

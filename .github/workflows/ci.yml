@@ -68,6 +68,33 @@ jobs:
       - name: Smoke-test homepage accessibility
         run: pnpm test:a11y
 
+      - name: Restore Lighthouse size baseline for this PR base
+        id: lighthouse-baseline
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lighthouse-metrics/metrics.json
+          key: pages-lighthouse-size-v1-${{ github.event.pull_request.base.sha }}
+
+      - name: Report homepage transfer and JavaScript size
+        id: lighthouse
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          LIGHTHOUSE_EXACT_BASE_CACHE_HIT: ${{ steps.lighthouse-baseline.outputs.cache-hit }}
+        run: |
+          pnpm dlx @lhci/cli@0.16.1 collect --config=./lighthouserc.json
+          node scripts/report-lighthouse-sizes.mjs
+
+      - name: Save Lighthouse size baseline for this main commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.lighthouse.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lighthouse-metrics/metrics.json
+          key: pages-lighthouse-size-v1-${{ github.sha }}
+
   repository-checks:
     name: Repository checks
     if: ${{ always() }}
