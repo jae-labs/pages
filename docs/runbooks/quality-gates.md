@@ -8,7 +8,7 @@ test runs in Chromium after the static build, followed by a report-only Lighthou
 
 | Command | What it checks |
 | --- | --- |
-| `pnpm lint` | ESLint diagnostics |
+| `pnpm lint` | Oxlint for JS/TS; ESLint for Astro templates |
 | `pnpm typecheck` | Astro and TypeScript diagnostics |
 | `pnpm test:run` | Repository tests |
 | `pnpm build` | Static build in `dist/` |
@@ -40,3 +40,7 @@ a baseline yet. To run locally with Chrome installed, build the site at `/` and 
 pnpm dlx @lhci/cli@0.16.1 collect --config=./lighthouserc.json
 node scripts/report-lighthouse-sizes.mjs
 ```
+
+Oxlint checks standalone JavaScript and TypeScript. ESLint remains scoped to
+`pnpm lint:astro` because Astro template rules require the Astro parser;
+`astro check` remains a separate type check.

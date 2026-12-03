@@ -1,3 +1,4 @@
+// Astro templates and their inline scripts still require the Astro ESLint parser.
 import js from '@eslint/js';
 import astro from 'eslint-plugin-astro';
 import tseslint from 'typescript-eslint';

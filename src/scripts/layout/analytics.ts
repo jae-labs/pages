@@ -49,7 +49,7 @@ export const loadAnalytics = (
   analyticsWindow.dataLayer = analyticsWindow.dataLayer || [];
   analyticsWindow.gtag = function (...args: unknown[]) {
     void args;
-    // eslint-disable-next-line prefer-rest-params -- gtag's canonical queue shape is the arguments object
+    // oxlint-disable-next-line eslint/prefer-rest-params -- gtag's canonical queue shape is the arguments object
     analyticsWindow.dataLayer?.push(arguments);
   };
 

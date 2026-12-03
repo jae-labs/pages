@@ -101,7 +101,7 @@ export const createChatHandler = (options: ChatHandlerOptions = {}) => async (
     nowMs
   ).catch(() => null);
   if (!limit) {
-    // eslint-disable-next-line no-console -- Pages Functions logs provide operational diagnostics.
+    // oxlint-disable-next-line eslint/no-console -- Pages Functions logs provide operational diagnostics.
     console.warn('chat_rate_limit_storage_failed');
     return json({ error: 'The clone is temporarily unavailable.' }, 503);
   }
@@ -138,7 +138,7 @@ export const createChatHandler = (options: ChatHandlerOptions = {}) => async (
     });
   } catch (error) {
     const failure = error instanceof ChatInferenceError ? error : undefined;
-    // eslint-disable-next-line no-console -- Pages Functions logs provide operational diagnostics.
+    // oxlint-disable-next-line eslint/no-console -- Pages Functions logs provide operational diagnostics.
     console.warn('chat_inference_failed', {
       kind: failure?.kind ?? 'unexpected',
       upstreamStatus: failure?.upstreamStatus,

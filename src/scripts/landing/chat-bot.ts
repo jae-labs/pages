@@ -90,9 +90,9 @@ interface SpeechRecognitionLike extends EventTarget {
   stop: () => void;
   onstart: (() => void) | null;
   onend: (() => void) | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   onerror: ((event: any) => void) | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   onresult: ((event: any) => void) | null;
 }
 

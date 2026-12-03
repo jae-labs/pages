@@ -95,7 +95,7 @@ Common commands:
 | `pnpm install --frozen-lockfile` | Install locked dependencies |
 | `pnpm prepare` | Install Lefthook Git hooks |
 | `pnpm dev` | Start local dev server |
-| `pnpm lint` | Run ESLint |
+| `pnpm lint` | Run Oxlint for JS/TS and ESLint for Astro templates |
 | `pnpm typecheck` | Run Astro diagnostics |
 | `pnpm test:run` | Run unit tests once |
 | `pnpm build` | Build static output into `dist/` |
