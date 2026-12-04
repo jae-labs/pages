@@ -24,11 +24,11 @@ Under the joke: career history, public recommendations, operating style, sponsor
 
 ## Stack
 
-- **Site:** Astro 7 (static), TypeScript, Tailwind CSS 4 (CSS-first theme tokens), Lucide icons, and external HLS video.
-- **Hosting & API:** Cloudflare Pages, Pages Functions for the lui.z chat API, and KV for rate limiting.
-- **CI/CD:** GitHub Actions, with build telemetry in Honeycomb.
-- **Monitoring:** Sentry for browser and API errors and traces, Pingdom for uptime, and incident.io for public status.
-- **Analytics:** PostHog and Google Analytics.
+- **Frontend:** Astro 7, TypeScript, Tailwind CSS 4, Lucide Astro
+- **Hosting & media:** Cloudflare Pages, Pages Functions, Cloudflare KV, HLS
+- **CI/CD:** GitHub Actions, Honeycomb Buildevents
+- **Monitoring:** Sentry, Pingdom, incident.io
+- **Analytics:** PostHog, Google Analytics
 
 ## Quick Start
 
