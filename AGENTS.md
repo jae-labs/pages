@@ -10,7 +10,7 @@
 
 - Use the Node version in `.nvmrc` and the pnpm version in `package.json`.
 - Install dependencies with `pnpm install --frozen-lockfile`.
-- Install hooks with `pnpm prepare` if needed.
+- Install hooks with `pnpm prepare` (configured in `lefthook.yml`) if needed.
 - Start the static site locally with `pnpm dev`.
 
 ## Required Verification
@@ -47,6 +47,7 @@ For code changes, run `pnpm check` once before completion. It runs lint, type ch
 
 ## Update Triggers
 
+- Every time code changes, scan and update affected docs, tests, and CI workflows in the same change.
 - If UI behavior changes, update the relevant tests in the same change.
 - If content contracts change, update `src/config/portfolio/`, `src/config/portfolio.ts`, `src/types/portfolio.ts`, and tests together.
 - Update the README and affected docs when behavior changes their claims. Update `public/llms.txt` when public discovery content changes and `public/robots.txt` when crawler policy or the sitemap URL changes.
@@ -65,6 +66,7 @@ For code changes, run `pnpm check` once before completion. It runs lint, type ch
 - Do not add secrets, private profile data, or employer-confidential information.
 - Do not downgrade tests, bypass checks, or remove coverage to make changes pass.
 - Do not introduce new dependencies or patterns when existing repo patterns solve the problem cleanly.
+- All code changes must go through a pull request with passing CI checks; merge only after CI passes.
 
 ## Docs Map
 
