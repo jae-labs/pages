@@ -9,7 +9,7 @@
 <a href="https://github.com/jae-labs/pages/issues"><img src="https://img.shields.io/github/issues/jae-labs/pages" alt="GitHub issues"></a>
 <a href="https://github.com/jae-labs/pages/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/pages" alt="GitHub stars"></a>
 <a href="https://github.com/jae-labs/pages/network"><img src="https://img.shields.io/github/forks/jae-labs/pages" alt="GitHub forks"></a>
-<a href="https://astro.build"><img src="https://img.shields.io/badge/Astro-7-ff5d01?logo=astro&logoColor=white" alt="Astro 7"></a>
+<a href="package.json"><img src="https://img.shields.io/badge/Astro-ff5d01?logo=astro&logoColor=white" alt="Astro"></a>
 <a href="https://pages.cloudflare.com"><img src="https://img.shields.io/badge/Cloudflare%20Pages-deployed-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Pages"></a>
 <a href="https://buymeacoffee.com/luiz1361"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-donate-orange.svg?logo=buymeacoffee" alt="Buy Me A Coffee"></a>
 </p>
@@ -24,7 +24,7 @@ Under the joke: career history, public recommendations, operating style, sponsor
 
 ## Stack
 
-- **Frontend:** Astro 7, TypeScript, Tailwind CSS 4, Lucide Astro
+- **Frontend:** Astro, TypeScript, Tailwind CSS, Lucide Astro
 - **Hosting & media:** Cloudflare Pages, Pages Functions, Cloudflare KV, HLS
 - **CI/CD:** GitHub Actions, Honeycomb Buildevents
 - **Monitoring:** Sentry, Pingdom, incident.io
@@ -32,7 +32,8 @@ Under the joke: career history, public recommendations, operating style, sponsor
 
 ## Quick Start
 
-Requires Node.js `22.23.4` or newer and pnpm `9.15.4`. The CI Node version comes from `.nvmrc`.
+Use [`.nvmrc`](.nvmrc) for Node.js and [`package.json`](package.json) for the pnpm version and dependency ranges.
+Resolved dependency versions are in [`pnpm-lock.yaml`](pnpm-lock.yaml).
 
 1. Install dependencies.
 
