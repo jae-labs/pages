@@ -28,7 +28,7 @@ Under the joke: career history, public recommendations, operating style, sponsor
 - **Hosting & API:** Cloudflare Pages, Pages Functions for the lui.z chat API, and KV for rate limiting.
 - **CI/CD:** GitHub Actions, with build telemetry in Honeycomb.
 - **Monitoring:** Sentry for browser and API errors and traces, Pingdom for uptime, and incident.io for public status.
-- **Analytics:** PostHog and Google Analytics, with consent.
+- **Analytics:** PostHog and Google Analytics.
 
 ## Quick Start
 
