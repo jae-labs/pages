@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   pull_request:
@@ -19,7 +21,7 @@ jobs:
     name: Code Quality & Build Check
     runs-on: ubuntu-latest
     env:
-      HAS_HONEYCOMB_KEY: ${{ secrets.HONEYCOMB_API_KEY != '' }}
+      HAS_HONEYCOMB_KEY: ${{ github.event_name != 'merge_group' && secrets.HONEYCOMB_API_KEY != '' }}
 
     steps:
       - name: Record CI job start for Buildevents
@@ -32,7 +34,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Check GitHub Actions workflows
         run: |
@@ -42,11 +44,13 @@ jobs:
           "$RUNNER_TEMP/actionlint"
 
       - name: Lint changed Markdown
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         shell: bash
         run: |
-          # The PR checkout is a merge commit; its first parent is the base.
-          git diff --name-only -z --no-renames --diff-filter=AMT HEAD^1 HEAD -- \
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git diff --name-only -z --no-renames --diff-filter=AMT "$BASE_SHA" HEAD -- \
             ':(icase,glob)**/*.md' ':(icase,glob)**/*.markdown' > "$RUNNER_TEMP/changed-markdown"
           files=()
           while IFS= read -r -d '' path; do
@@ -76,12 +80,30 @@ jobs:
         env:
           SITE_URL: https://justanother.engineer
           SITE_BASE: /
-          PUBLIC_POSTHOG_KEY: ${{ secrets.PAGES_PUBLIC_POSTHOG_KEY }}
-          PUBLIC_POSTHOG_HOST: ${{ secrets.PAGES_PUBLIC_POSTHOG_HOST }}
-          PUBLIC_SENTRY_DSN: ${{ secrets.PAGES_PUBLIC_SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.PAGES_SENTRY_AUTH_TOKEN }}
-          PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.PAGES_PUBLIC_TURNSTILE_SITE_KEY }}
+          PUBLIC_POSTHOG_KEY: ${{ github.event_name != 'merge_group' && secrets.PAGES_PUBLIC_POSTHOG_KEY || '' }}
+          PUBLIC_POSTHOG_HOST: ${{ github.event_name != 'merge_group' && secrets.PAGES_PUBLIC_POSTHOG_HOST || '' }}
+          PUBLIC_SENTRY_DSN: ${{ github.event_name != 'merge_group' && secrets.PAGES_PUBLIC_SENTRY_DSN || '' }}
+          SENTRY_AUTH_TOKEN: ${{ github.event_name != 'merge_group' && secrets.PAGES_SENTRY_AUTH_TOKEN || '' }}
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ github.event_name != 'merge_group' && secrets.PAGES_PUBLIC_TURNSTILE_SITE_KEY || '' }}
         run: pnpm check
+
+      - name: Verify the local preview artifact without deployment credentials
+        if: github.event_name == 'merge_group' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4181 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/preview-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-delay 1 --retry-connrefused --fail --silent --output /dev/null http://127.0.0.1:4181/
+          node --input-type=module <<'JS'
+          import { readFile } from 'node:fs/promises';
+          import { smokeDeployment } from './scripts/smoke-pages.mjs';
+          const html = await readFile('dist/index.html', 'utf8');
+          // Reuse the production smoke assertions, but direct all traffic to the loopback server.
+          await smokeDeployment('https://00000000.jae-pages.pages.dev', html,
+            (url, options) => fetch(new URL(url.pathname, 'http://127.0.0.1:4181'), options));
+          JS
 
       - name: Install Chromium for accessibility smoke test
         run: pnpm exec playwright install --with-deps --only-shell chromium
@@ -91,12 +113,12 @@ jobs:
 
       - name: Restore Lighthouse size baseline for this PR base
         id: lighthouse-baseline
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lighthouse-metrics/metrics.json
-          key: pages-lighthouse-size-v1-${{ github.event.pull_request.base.sha }}
+          key: pages-lighthouse-size-v1-${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
       - name: Report homepage transfer and JavaScript size
         id: lighthouse
@@ -119,11 +141,11 @@ jobs:
       - name: Set up Honeycomb Buildevents
         id: honeycomb_buildevents
         if: >-
-          ${{ !cancelled() && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
+          ${{ !cancelled() && github.event_name != 'merge_group' && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
         continue-on-error: true
         timeout-minutes: 1
         env:
-          HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
+          HONEYCOMB_API_KEY: ${{ github.event_name != 'merge_group' && secrets.HONEYCOMB_API_KEY || '' }}
           BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
         with:
@@ -153,13 +175,79 @@ jobs:
           buildevents build "$trace_id" "$CI_JOB_START" "$CI_JOB_RESULT"
 
   security-delta:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     uses: jae-labs/.github/.github/workflows/security-delta-reusable.yml@d449f31d3130e9be84418e1151ad0bbcd6bf7966
+
+  pr-security-advisory:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    uses: jae-labs/.github/.github/workflows/security-advisory-reusable.yml@226dd5886d955e7e74351369ec09401d051683a4
+
+  pr-license-report:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    uses: jae-labs/.github/.github/workflows/license-report-reusable.yml@3de011aa6d2feb5e6067f70cd0dfd0659ea82783
+
+  workflow-audit:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    uses: ./.github/workflows/workflow-audit.yml
+
+  codeql-result:
+    name: Verify CodeQL result
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+    steps:
+      - uses: jae-labs/.github/.github/actions/codeql-verify@376fa008693e43c27d1f9c6c5559a3d3f7fa9863
+        with:
+          github-token: ${{ github.token }}
+
+  codeql-delta:
+    name: CodeQL baseline comparison (${{ matrix.language }})
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript]
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: jae-labs/.github/.github/actions/codeql-delta@376fa008693e43c27d1f9c6c5559a3d3f7fa9863
+        with:
+          language: ${{ matrix.language }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/dependency-review.yml
+
+  preview-deploy:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
+      PAGES_PUBLIC_POSTHOG_KEY: ${{ secrets.PAGES_PUBLIC_POSTHOG_KEY }}
+      PAGES_PUBLIC_POSTHOG_HOST: ${{ secrets.PAGES_PUBLIC_POSTHOG_HOST }}
+      PAGES_PUBLIC_SENTRY_DSN: ${{ secrets.PAGES_PUBLIC_SENTRY_DSN }}
+      PAGES_SENTRY_AUTH_TOKEN: ${{ secrets.PAGES_SENTRY_AUTH_TOKEN }}
+      PAGES_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.PAGES_PUBLIC_TURNSTILE_SITE_KEY }}
+      PAGES_NVN_LLM_TOKEN: ${{ secrets.PAGES_NVN_LLM_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PAGES_TURNSTILE_SECRET_KEY: ${{ secrets.PAGES_TURNSTILE_SECRET_KEY }}
 
   repository-checks:
     name: CI Gate
     if: ${{ always() }}
-    needs: [check, security-delta]
+    needs: [check, security-delta, pr-security-advisory, pr-license-report, workflow-audit, codeql-result, codeql-delta, dependency-review, preview-deploy]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -174,20 +262,27 @@ jobs:
       - name: Require all CI jobs to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
+          PREVIEW_REQUIRED: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         run: |
-          jq -e --arg event "$GITHUB_EVENT_NAME" '
-            (.["security-delta"].result == (if $event == "pull_request" then "success" else "skipped" end))
-            and (del(.["security-delta"]) | all(.[]; .result == "success"))
+          jq -e --arg event "$GITHUB_EVENT_NAME" --arg preview "$PREVIEW_REQUIRED" '
+            (keys == (["check","security-delta","pr-security-advisory","pr-license-report","workflow-audit","codeql-result","codeql-delta","dependency-review","preview-deploy"] | sort)) and
+            all(to_entries[];
+              .key as $job |
+              .value.result == (if (["check"] | index($job)) != null then "success"
+                elif $job == "codeql-result" then (if $event == "pull_request" then "success" else "skipped" end)
+                elif $job == "preview-deploy" then (if $preview == "true" then "success" else "skipped" end)
+                elif $event == "pull_request" or $event == "merge_group" then "success"
+                else "skipped" end))
           ' <<< "$RESULTS" > /dev/null
 
       - name: Set up Honeycomb Buildevents
         id: honeycomb_buildevents
         if: >-
-          ${{ !cancelled() && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
+          ${{ !cancelled() && github.event_name != 'merge_group' && env.HONEYCOMB_API_KEY != '' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]')) }}
         continue-on-error: true
         timeout-minutes: 1
         env:
-          HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
+          HONEYCOMB_API_KEY: ${{ github.event_name != 'merge_group' && secrets.HONEYCOMB_API_KEY || '' }}
           BUILDEVENT_FILE: ${{ runner.temp }}/ci-job-buildevents.logfmt
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
         with:
