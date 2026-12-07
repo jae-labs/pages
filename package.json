@@ -31,7 +31,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
     "hls.js": "^1.7.4",
-    "posthog-js": "^1.457.7",
+    "posthog-js": "^1.457.8",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "vidstack": "^1.15.7"
