@@ -31,7 +31,7 @@ permissions: {}
 jobs:
   deploy:
     name: Deploy
-    uses: jae-labs/.github/.github/workflows/reusable-cd-pages.yml@main
+    uses: jae-labs/.github/.github/workflows/repo-pages-deploy.yml@main
     permissions:
       contents: read
       pull-requests: write
