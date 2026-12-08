@@ -33,7 +33,7 @@ permissions: {}
 jobs:
   deploy:
     name: Deploy
-    uses: jae-labs/.github/.github/workflows/deploy-pages.yml@7f25ce1d354202145904e981283935deb0e90b9e
+    uses: jae-labs/.github/.github/workflows/deploy-pages.yml@main
     permissions:
       contents: read
       pull-requests: write

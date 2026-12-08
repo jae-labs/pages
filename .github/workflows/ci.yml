@@ -16,7 +16,7 @@ concurrency:
 jobs:
   shared-ci:
     name: Organization CI
-    uses: jae-labs/.github/.github/workflows/ci-pages.yml@28db4b8840b9874ddf9e7cbddc396cf236abcbaf
+    uses: jae-labs/.github/.github/workflows/ci-pages.yml@main
     permissions:
       contents: read
       actions: read
