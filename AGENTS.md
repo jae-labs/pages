@@ -10,14 +10,11 @@
 
 - Use the Node version in `.nvmrc` and the pnpm version in `package.json`.
 - Install dependencies with `pnpm install --frozen-lockfile`.
-- Install hooks with `pnpm prepare` (configured in `lefthook.yml`) if needed.
+- Install hooks with `lefthook install` (configured in `lefthook.yml`).
 - Start the static site locally with `pnpm dev`.
+- Run `make ci` (or `pnpm check`) for code changes — runs lint, type checking, tests, and the static build.
 
-## Required Verification
-
-For code changes, run `pnpm check` once before completion. It runs lint, type checking, tests, and the static build in order. See [Quality Gates](docs/runbooks/quality-gates.md) for targeted checks and Pages smoke tests.
-
-## Routing
+## Repository Structure
 
 - Page composition: `src/pages/index.astro`
 - Document shell, metadata, global scripts: `src/layouts/Layout.astro`
@@ -40,38 +37,31 @@ For code changes, run `pnpm check` once before completion. It runs lint, type ch
 - Keep server-only chat logic out of client code. Never expose `NVN_LLM_TOKEN` or related secrets to the browser.
 - Preserve static output. Do not introduce SSR unless explicitly requested.
 - Use `src/assets/` for optimized imports and `public/` for unchanged public files.
-- Keep chatbot provider wording vendor-generic in docs and copy unless exact env var names are required.
-- Do not persist chat messages. Store only short-lived rate-limit counters keyed by hashed identities in KV. Exclude the chat widget from session replay.
-- Do not add migration scripts unless explicitly requested.
-- Do not commit large media. Use the external media delivery path at `media.justanother.engineer` for large public assets.
-
-## Update Triggers
-
-- Every time code changes, scan and update affected docs, tests, and CI workflows in the same change.
-- If UI behavior changes, update the relevant tests in the same change.
-- If content contracts change, update `src/config/portfolio/`, `src/config/portfolio.ts`, `src/types/portfolio.ts`, and tests together.
-- Update the README and affected docs when behavior changes their claims. Update `public/llms.txt` when public discovery content changes and `public/robots.txt` when crawler policy or the sitemap URL changes.
-- If workflows, config syntax, dependencies, or external APIs change, check current official docs before editing.
-
-## High-Risk Changes
-
-- If changing deployment, secrets, runtime bindings, or GitHub Actions, read `docs/deployment.md` first.
-- If changing chatbot behavior, validation, rate limiting, Turnstile, or inference flow, read `docs/chatbot.md` first.
-- If changing content boundaries or where portfolio data lives, read `docs/content-model.md` first.
-- If changing architecture-level responsibilities, read `docs/architecture.md` first.
+- Keep chatbot provider wording vendor-generic in copy unless exact env var names are required.
+- Do not persist chat messages. Store only short-lived rate-limit counters keyed by hashed identities in KV, and exclude the chat widget from session replay.
+- Do not commit large media. Use `media.justanother.engineer` for large public assets.
+- Update `public/llms.txt` when public discovery content changes and `public/robots.txt` when crawler policy or the sitemap URL changes.
 
 ## Boundaries
 
 - Do not casually change SEO metadata, canonical behavior, crawler files, external links, or satirical framing.
 - Do not add secrets, private profile data, or employer-confidential information.
 - Do not downgrade tests, bypass checks, or remove coverage to make changes pass.
-- Do not introduce new dependencies or patterns when existing repo patterns solve the problem cleanly.
-- All code changes must go through a pull request with passing CI checks; merge only after CI passes.
 
-## Docs Map
+## Engineering Principles & Org Standards
 
-- Architecture: `docs/architecture.md`
-- Deployment and secrets: `docs/deployment.md`
-- Chatbot runtime and privacy constraints: `docs/chatbot.md`
-- Content ownership and edit paths: `docs/content-model.md`
-- Verification commands and expectations: `docs/runbooks/quality-gates.md`
+This repository follows the shared `jae-labs` engineering principles and baseline standards:
+
+- **Principles**:
+  - **Reusability**: Centralize shared CI/CD, security, auditing, and telemetry in `jae-labs/.github` (`@main`); keep consumer workflows thin and declarative.
+  - **Predictability**: Pin toolchains, lockfiles, and third-party action commit SHAs; fail closed on missing checks or ambiguous inputs.
+  - **Consistency**: Keep `README.md` structure (title, badges, overview, quick start, contributing, agent notes, license), `Makefile` (`make ci`), `lefthook.yml`, `.gitignore`, `CODEOWNERS` (`* @jae-labs/maintainers`), `.markdownlint-cli2.yaml`, and daily grouped `.github/dependabot.yml` aligned across `jae-labs`.
+  - **Idempotency**: Scripts, hooks, builds, and CI steps must produce the same result on re-run without side effects.
+  - **Correctness**: All changes go through pull requests with passing `CI Gate` (`ci-gate-results@main`) and strict branch protection; never bypass checks.
+  - **Simplicity**: Avoid unnecessary abstractions, dead code, comments in workflow YAML files, and standalone `docs/` folders outside complex multi-service projects (`jobpulse`).
+- **Central `.github` CI/CD**: `jae-labs/.github` hosts org-wide community health files (`profile/`, `CODEOWNERS`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) and shared `reusable-{ci,cd,ops}-*.yml` / `repo-*.yml` workflows. Consumer repos keep the 5 canonical callers (`ci.yml`, `ci-telemetry.yml`, `dependabot-auto-merge.yml`, `license-report.yml`, `security-advisory.yml`) with `permissions: {}`, `pull_request.types: [opened, synchronize, reopened, ready_for_review]` (no `edited`), `concurrency.cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, path-filtered change detection, and zero comments in workflow YAML files.
+- **Repo Basics**:
+  - Run `lefthook install` to enable local pre-commit checks (`markdownlint-cli2`, `actionlint`, `gitleaks`, plus ecosystem linters).
+  - Keep `.gitignore` tailored to the repo's stack (build artifacts, caches, OS/IDE files, `.env*` with `!.env.example`, AI tooling state).
+  - Never commit secrets; use Doppler or GitHub Secrets for runtime credentials.
+  - Squash-merge PRs (branches auto-delete on merge) and keep `AGENTS.md`, `README.md`, and `Makefile` in sync when structure or commands change.
