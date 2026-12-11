@@ -625,7 +625,7 @@ describe('initChatBot – speech recognition', () => {
         this.onstart?.();
       }
       stop() {
-        this.onend?.();
+        // Browser delivers the end notification separately from stop().
       }
     }
 
@@ -656,6 +656,16 @@ describe('initChatBot – speech recognition', () => {
 
     expect(input.value).toBe('hello from voice');
     expect(characterCount.textContent).toBe('16 / 1200');
+
+    mic.dispatchEvent(new Event('click'));
+    expect(input.placeholder).toBe('Ask a question about lui.z');
+    expect(micOnIcon.classList.contains('hidden')).toBe(false);
+    expect(micOffIcon.classList.contains('hidden')).toBe(true);
+
+    mic.dispatchEvent(new Event('click'));
+    expect(input.placeholder).toBe('Listening... Speak now');
+    CapturingSpeechRecognition.latestInstance?.onerror?.({ error: 'audio-capture' });
+    expect(input.placeholder).toBe('Ask a question about lui.z');
   });
 });
 
@@ -740,4 +750,66 @@ describe('registerChatBot', () => {
     // Reuse the same toggle – it will have bound=true and be skipped on re-init
     expect(toggle.dataset.bound).toBe('true');
   });
+});
+
+describe('chat panel visual viewport', () => {
+  test('fits the open mobile panel and clears its sizing at desktop width or on close', () => {
+    const { doc, log, panel, toggle, close } = makeChatElements();
+    const style = { height: '', top: '' };
+    Object.assign(panel, { style });
+    const viewport = Object.assign(new EventTarget(), { height: 480, offsetTop: 16 });
+    const browser = { innerWidth: 375, visualViewport: viewport, __cleanupChatbotVisualViewport: vi.fn() };
+    vi.stubGlobal('window', browser);
+    try {
+      const runtime = makeFakeRuntime({ getInnerWidth: () => browser.innerWidth });
+      const cleanupPrevious = browser.__cleanupChatbotVisualViewport;
+      initChatBot(doc as unknown as ChatDocumentLike, runtime);
+      expect(cleanupPrevious).toHaveBeenCalledOnce();
+
+      toggle.dispatchEvent(new Event('click'));
+      expect(style).toEqual({ height: '480px', top: '16px' });
+      expect(log.scrollTop).toBe(log.scrollHeight);
+
+      viewport.height = 380;
+      viewport.dispatchEvent(new Event('resize'));
+      expect(style.height).toBe('380px');
+
+      browser.innerWidth = 1024;
+      viewport.dispatchEvent(new Event('scroll'));
+      expect(style).toEqual({ height: '', top: '' });
+
+      browser.innerWidth = 375;
+      viewport.dispatchEvent(new Event('resize'));
+      close.dispatchEvent(new Event('click'));
+      expect(style).toEqual({ height: '', top: '' });
+      browser.__cleanupChatbotVisualViewport();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+test('registers on import and probes availability through the default browser runtime', async () => {
+  const { doc, toggle, panel } = makeChatElements();
+  const storage = {
+    getItem: vi.fn(() => 'rejected'),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+  };
+  const fetchChat = vi.fn().mockResolvedValue(Response.json({ allowed: true, retryAfter: 0 }));
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('window', { innerWidth: 1024 });
+  vi.stubGlobal('fetch', fetchChat);
+  try {
+    vi.resetModules();
+    await import('./chat-bot');
+
+    expect(toggle.dataset.bound).toBe('true');
+    expect(fetchChat).toHaveBeenCalledExactlyOnceWith('/api/chat');
+    toggle.dispatchEvent(new Event('click'));
+    expect(panel.classList.contains('hidden')).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -173,3 +173,57 @@ describe('calendly client module', () => {
     expect(secondButton.dataset.bound).toBe('true');
   });
 });
+
+describe('Calendly loading and navigation fallbacks', () => {
+  test('removes a stalled script and clears the deadline for a usable widget', async () => {
+    vi.useFakeTimers();
+    try {
+      const stalled = new FakeDocument();
+      loadCalendly(stalled as never, {} as never);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(stalled.head.appendedNodes[1]?.remove).toHaveBeenCalledOnce();
+
+      const loaded = new FakeDocument();
+      const calendlyWindow = { Calendly: undefined as { initPopupWidget: () => void } | undefined };
+      loadCalendly(loaded as never, calendlyWindow as never);
+      const script = loaded.head.appendedNodes[1];
+      calendlyWindow.Calendly = { initPopupWidget: vi.fn() };
+      script?.onload?.();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(script?.remove).not.toHaveBeenCalled();
+
+      const missingWidget = new FakeDocument();
+      loadCalendly(missingWidget as never, {} as never);
+      const incompleteScript = missingWidget.head.appendedNodes[1];
+      incompleteScript?.onload?.();
+      expect(incompleteScript?.remove).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('automatically binds existing links after the DOM is ready', async () => {
+    const doc = new FakeDocument();
+    const link = new FakeElement();
+    link.dataset.calendlyUrl = 'https://calendly.com/example/booking';
+    doc.setButtons([link]);
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    vi.useFakeTimers();
+    try {
+      vi.resetModules();
+      await import('./calendly');
+      expect(link.dataset.bound).toBe('true');
+      link.dispatchEvent(new Event('focus'));
+      expect(doc.head.appendedNodes.map((node) => node.href || node.src)).toEqual([
+        'https://assets.calendly.com/assets/external/widget.css',
+        'https://assets.calendly.com/assets/external/widget.js',
+      ]);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});

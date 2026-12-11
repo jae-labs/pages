@@ -225,3 +225,110 @@ describe('hero player client module', () => {
     expect(secondTrigger.dataset.bound).toBe('true');
   });
 });
+
+describe('hero player deferred playback', () => {
+  test('waits for lazy registration and starts playback on an already-ready player', async () => {
+    const trigger = new FakeElement();
+    const player = Object.assign(new FakeElement(), { hasAttribute: (name: string) => name === 'data-can-play' });
+    const loadPlayer = vi.fn().mockResolvedValue(undefined);
+    const play = vi.fn().mockResolvedValue(undefined);
+    const whenPlayerDefined = vi.fn(async () => { Object.assign(player, { play }); });
+    bindHeroVideoTrigger(trigger, player, createRuntime({ loadPlayer, whenPlayerDefined }));
+
+    const click = new Event('click', { cancelable: true });
+    trigger.dispatchEvent(click);
+    trigger.dispatchEvent(new Event('click', { cancelable: true }));
+
+    await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(click.defaultPrevented).toBe(true);
+    expect(loadPlayer).toHaveBeenCalledOnce();
+    expect(whenPlayerDefined).toHaveBeenCalledOnce();
+    expect(trigger.hidden).toBe(true);
+    expect(trigger.getAttribute('aria-busy')).toBeUndefined();
+  });
+
+  test('keeps the poster interactive after player registration fails', async () => {
+    const trigger = new FakeElement();
+    const player = new FakeElement();
+    const loadPlayer = vi.fn().mockRejectedValueOnce(new Error('media unavailable')).mockResolvedValue(undefined);
+    const whenPlayerDefined = vi.fn().mockRejectedValue(new Error('component unavailable'));
+    bindHeroVideoTrigger(trigger, player, createRuntime({ loadPlayer, whenPlayerDefined }));
+
+    trigger.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(loadPlayer).toHaveBeenCalledOnce());
+    trigger.dispatchEvent(new Event('click', { cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(whenPlayerDefined).toHaveBeenCalledOnce();
+      expect(trigger.getAttribute('aria-busy')).toBeUndefined();
+    });
+    expect(loadPlayer).toHaveBeenCalledTimes(2);
+    expect(trigger.hidden).toBe(false);
+  });
+
+  test('initializes immediately when the DOM is already ready', () => {
+    const trigger = new FakeElement();
+    const player = new FakeElement();
+    const doc = new FakeDocument();
+    doc.setTrigger(trigger);
+    doc.setPlayer(player);
+    const runtime = createRuntime();
+    registerHeroPlayer(doc, runtime);
+    registerHeroPlayer(doc, runtime);
+
+    expect(player.dataset.bound).toBe('true');
+    expect(trigger.dataset.bound).toBe('true');
+  });
+});
+
+describe('hero player viewport warmup', () => {
+  test('loads only when the poster approaches the viewport', () => {
+    const trigger = new FakeElement();
+    const player = new FakeElement();
+    const loadPlayer = vi.fn().mockResolvedValue(undefined);
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    let onIntersection: ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
+    class FakeObserver {
+      observe = observe;
+      disconnect = disconnect;
+      constructor(callback: typeof onIntersection) {
+        onIntersection = callback;
+      }
+    }
+
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('window', { IntersectionObserver: FakeObserver });
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    try {
+      bindHeroVideoTrigger(trigger, player, createRuntime({ loadPlayer }));
+      expect(observe).toHaveBeenCalledWith(trigger);
+      onIntersection?.([{ isIntersecting: false }]);
+      expect(loadPlayer).not.toHaveBeenCalled();
+      onIntersection?.([{ isIntersecting: true }]);
+      expect(disconnect).toHaveBeenCalledOnce();
+      expect(loadPlayer).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('warms the player after a delay when IntersectionObserver is unavailable', async () => {
+    const trigger = new FakeElement();
+    const player = new FakeElement();
+    const loadPlayer = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('window', {});
+    vi.useFakeTimers();
+    try {
+      bindHeroVideoTrigger(trigger, player, createRuntime({ loadPlayer }));
+      await vi.advanceTimersByTimeAsync(1_199);
+      expect(loadPlayer).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(loadPlayer).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});
