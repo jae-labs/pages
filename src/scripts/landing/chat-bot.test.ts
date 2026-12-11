@@ -676,6 +676,15 @@ describe('initChatBot – speech recognition', () => {
 
     mic.dispatchEvent(new Event('click'));
     CapturingSpeechRecognition.latestInstance?.onend?.();
+    CapturingSpeechRecognition.latestInstance?.onresult?.({ results: [[{ transcript: '' }]] });
+    expect(input.value).toBe('hello from voice');
+
+    input.selectionStart = null;
+    input.selectionEnd = null;
+    CapturingSpeechRecognition.latestInstance?.onresult?.({ results: [[{ transcript: 'again' }]] });
+    expect(input.value).toBe('hello from voice again');
+    CapturingSpeechRecognition.latestInstance?.onerror?.({ error: 'no-speech' });
+    CapturingSpeechRecognition.latestInstance?.onerror?.({ error: 'aborted' });
     expect(input.placeholder).toMatch(/^Ask a question\b/);
   });
 });
@@ -1068,5 +1077,199 @@ describe('optional verification widget lifecycle', () => {
     await vi.waitFor(() => expect(submit.disabled).toBe(false));
     expect(reset).toHaveBeenCalledExactlyOnceWith('widget');
     expect(input.value).toBe('');
+  });
+});
+
+describe('chat formatting and input alternatives', () => {
+  test('supports underscored bold, emphasis, and safe labels for relative destinations', () => {
+    const html = parseMarkdown('__strong__ and _emphasized_ [documentation](/help)');
+    expect(html).toContain('<strong class="font-bold text-white">strong</strong>');
+    expect(html).toContain('<em class="italic">emphasized</em>');
+    expect(html).toContain(' documentation');
+    expect(html).not.toContain('href=');
+  });
+
+  test('does not send blank input or submit before verification is complete', async () => {
+    const { doc, toggle, input, form, submit } = makeChatElements();
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }));
+    const api = {
+      render: vi.fn(() => 'widget'),
+      getResponse: vi.fn(),
+      reset: vi.fn(),
+    };
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, getTurnstile: () => api }));
+
+    toggle.dispatchEvent(new Event('click'));
+    expect(submit.disabled).toBe(true);
+    input.value = '   ';
+    form.requestSubmit();
+    input.value = 'Draft';
+    const enter = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Enter', shiftKey: false });
+    input.dispatchEvent(enter);
+    form.requestSubmit();
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
+    expect(input.value).toBe('Draft');
+  });
+
+  test('leaves suggestion labels and empty suggestions inert', async () => {
+    const { doc, toggle, log, submit } = makeChatElements();
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }));
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+
+    const label = new FakeElement();
+    const empty = new FakeElement();
+    empty.classList.add('chat-suggest-btn');
+    empty.textContent = '   ';
+    for (const target of [label, empty]) {
+      const click = new Event('click');
+      Object.defineProperty(click, 'target', { value: target });
+      log.dispatchEvent(click);
+    }
+
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(log.appendedChildren).toHaveLength(0);
+  });
+
+  test('supports a chat layout without a microphone and tolerates a failed availability response', async () => {
+    const { doc, toggle, submit } = makeChatElements();
+    const getElement = doc.getElementById.bind(doc);
+    vi.spyOn(doc, 'getElementById').mockImplementation((id) =>
+      id === 'chat-mic' ? null : getElement(id),
+    );
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
+
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
+  });
+
+  test('clearing an active chat ignores the aborted fetch and no duplicate message is sent', async () => {
+    const { doc, toggle, clear, form, input, log, submit } = makeChatElements();
+    const initial = '<p>Welcome to the demo.</p>';
+    log.innerHTML = initial;
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }))
+      .mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+        void _url;
+      }));
+    const capture = vi.fn();
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, capture }));
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+
+    input.value = 'First question';
+    form.requestSubmit();
+    input.value = 'Duplicate question';
+    form.requestSubmit();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    clear.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+
+    expect(fetch.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+    expect(log.innerHTML).toBe(initial);
+    expect(capture).not.toHaveBeenCalledWith('chatbot_error_encountered', expect.anything());
+  });
+});
+
+describe('cooldown and response edge cases', () => {
+  test.each([true, false])('does not duplicate a cooldown banner that is still mounted (%s)', async (connected) => {
+    const { doc, log, submit, toggle } = makeChatElements();
+    const now = 55_000;
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ allowed: false, retryAfter: 2 }));
+    const storage = {
+      getItem: vi.fn(() => String(now + 2_000)),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    vi.useFakeTimers({ now });
+    try {
+      initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, storage }));
+      toggle.dispatchEvent(new Event('click'));
+      const originalBanner = log.appendedChildren.at(-1) as FakeElement;
+
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(submit.disabled).toBe(false);
+      if (!connected) originalBanner.remove();
+      doc.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
+      expect(submit.disabled).toBe(true);
+      expect(log.appendedChildren).toHaveLength(connected ? 1 : 2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('does not reinstate a persisted cooldown with less than half a second remaining', async () => {
+    const { doc, submit, toggle } = makeChatElements();
+    const now = 10_000;
+    const storage = {
+      getItem: vi.fn(() => String(now + 200)),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }));
+    vi.useFakeTimers({ now });
+    try {
+      initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, storage }));
+      toggle.dispatchEvent(new Event('click'));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(storage.setItem).not.toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
+      expect(submit.disabled).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('uses the default retry delay when an HTTP 429 omits Retry-After', async () => {
+    const { doc, form, input, submit, toggle } = makeChatElements();
+    const now = 10_000;
+    const storage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }))
+      .mockResolvedValueOnce(Response.json({}, { status: 429 }));
+    vi.useFakeTimers({ now });
+    try {
+      initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, storage }));
+      toggle.dispatchEvent(new Event('click'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(submit.disabled).toBe(false);
+      input.value = 'Question';
+      form.requestSubmit();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(storage.setItem).toHaveBeenCalledExactlyOnceWith('chat_cooldown_until', String(now + 600_000));
+      expect(submit.disabled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('uses a friendly fallback when a failed response has no message', async () => {
+    const { doc, form, input, log, submit, toggle } = makeChatElements();
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }))
+      .mockResolvedValueOnce(Response.json({}, { status: 502 }));
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+
+    input.value = 'Question';
+    form.requestSubmit();
+    await vi.waitFor(() => expect(log.appendedChildren).toHaveLength(2));
+    expect((log.appendedChildren.at(-1) as FakeElement).innerHTML).toContain('temporarily unavailable');
   });
 });

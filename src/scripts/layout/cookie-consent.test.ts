@@ -140,3 +140,24 @@ test('automatically hides the banner and starts analytics for previously accepte
     vi.unstubAllGlobals();
   }
 });
+
+test('ignores incomplete cookie controls until all controls are mounted', () => {
+  const doc = new FakeDocument();
+  const storage = new FakeStorage();
+  const initialize = vi.fn();
+  const getElementById = doc.getElementById.bind(doc);
+  const get = vi.spyOn(doc, 'getElementById');
+
+  for (const missing of ['cookie-banner', 'cookie-accept', 'cookie-decline']) {
+    get.mockImplementation((id) => id === missing ? null : getElementById(id));
+    initCookieBanner(doc, storage, initialize);
+    expect(doc.banner.classList.has('hidden')).toBe(true);
+  }
+
+  get.mockRestore();
+  initCookieBanner(doc, storage, initialize);
+  initCookieBanner(doc, storage, initialize);
+  doc.accept.dispatchEvent(new Event('click'));
+  expect(initialize).toHaveBeenCalledOnce();
+  expect(storage.getItem('cookie-consent')).toBe('accepted');
+});

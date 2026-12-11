@@ -238,3 +238,75 @@ describe('Calendly loading and navigation fallbacks', () => {
     }
   });
 });
+
+describe('Calendly optional inputs and browser link behavior', () => {
+  test('reuses an existing stylesheet while initializing the script', () => {
+    const doc = new FakeDocument();
+    doc.appendCalendlyLink(new FakeElement());
+    const widget = { initPopupWidget: vi.fn() };
+    const calendlyWindow = { Calendly: undefined as typeof widget | undefined };
+
+    loadCalendly(doc as never, calendlyWindow as never);
+    expect(doc.head.appendedNodes).toHaveLength(1);
+    expect(doc.head.appendedNodes[0]?.async).toBe(true);
+    calendlyWindow.Calendly = widget;
+    doc.head.appendedNodes[0]?.onload?.();
+  });
+
+  test('ignores malformed elements and does not open a widget when the booking URL is missing', () => {
+    const missingDestination = new FakeElement();
+    const initPopupWidget = vi.fn();
+    const runtime = {
+      capture: vi.fn(),
+      isConsentAccepted: () => false,
+      loadCalendly: vi.fn(),
+      calendlyWindow: { Calendly: { initPopupWidget } } as never,
+    };
+    const doc = { querySelectorAll: () => [null, missingDestination] };
+    bindCalendlyButtons(doc, runtime);
+    bindCalendlyButtons(doc, runtime);
+    const click = new Event('click', { cancelable: true });
+    missingDestination.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(false);
+    expect(initPopupWidget).not.toHaveBeenCalled();
+  });
+
+  test('preserves modifier clicks but opens the widget for an ordinary browser click', () => {
+    const button = new FakeElement();
+    const url = 'https://booking.example.test/meeting';
+    button.dataset.calendlyUrl = url;
+    const initPopupWidget = vi.fn();
+    class BrowserClick extends Event {
+      metaKey = false;
+      ctrlKey = false;
+      shiftKey = false;
+      altKey = false;
+      constructor(modifier?: 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey') {
+        super('click', { cancelable: true });
+        if (modifier) this[modifier] = true;
+      }
+    }
+    vi.stubGlobal('MouseEvent', BrowserClick);
+    try {
+      bindCalendlyButtons({ querySelectorAll: () => [button] }, {
+        capture: vi.fn(),
+        isConsentAccepted: () => false,
+        loadCalendly: vi.fn(),
+        calendlyWindow: { Calendly: { initPopupWidget } } as never,
+      });
+      for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey'] as const) {
+        const click = new BrowserClick(modifier);
+        button.dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(false);
+      }
+      expect(initPopupWidget).not.toHaveBeenCalled();
+      const click = new BrowserClick();
+      button.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+      expect(initPopupWidget).toHaveBeenCalledExactlyOnceWith({ url });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

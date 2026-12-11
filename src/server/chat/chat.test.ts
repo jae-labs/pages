@@ -573,3 +573,54 @@ describe('inference failure details', () => {
     await expect(verifyTurnstileToken('test-token', 'test-key', '203.0.113.1', fetchFn)).resolves.toBe(false);
   });
 });
+
+describe('chat dependency timeouts and malformed records', () => {
+  test('aborts an inference request that does not respond before its deadline', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchUpstream = vi.fn<typeof fetch>().mockImplementation((url, options) =>
+        new Promise((resolve, reject) => {
+          void url;
+          void resolve;
+          options?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+        }),
+      );
+      const result = buildChatResponse('Example question', 'test-token', fetchUpstream);
+      const classification = expect(result).rejects.toMatchObject({ kind: 'timeout' });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await classification;
+      expect(fetchUpstream.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('does not credit a verification service that returns an HTTP failure', async () => {
+    const fetchVerification = vi.fn().mockResolvedValue(Response.json({ success: true }, { status: 503 }));
+    await expect(verifyTurnstileToken('test-token', 'test-key', '203.0.113.1', fetchVerification)).resolves.toBe(false);
+  });
+
+  test('uses fresh capacity when the stored counter does not have the expected shape', async () => {
+    const kv = createKv({ 'chat-rate:account': JSON.stringify({ windowStart: 'invalid', count: 10 }) });
+    const result = await checkRateLimit(kv, 'account', 1_000);
+    expect(result).toEqual({ allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, retryAfter: 600 });
+    expect(kv.values.get('chat-rate:account')).toBe(JSON.stringify({ windowStart: 1, count: 1 }));
+  });
+});
+
+test('includes the remaining seconds in a non-whole-minute rate-limit response', async () => {
+  const identity = await hashClientIdentity('ip:unknown');
+  const kv = createKv({
+    [`chat-rate:${identity}`]: JSON.stringify({ windowStart: 0, count: RATE_LIMIT_MAX_REQUESTS }),
+  });
+  const handler = createChatHandler({ now: () => 299_000 });
+  const response = await handler(jsonRequest({ message: 'Example question' }), {
+    NVN_LLM_TOKEN: 'test-token',
+    RATE_LIMIT_KV: kv,
+  });
+
+  expect(response.status).toBe(429);
+  expect(response.headers.get('retry-after')).toBe('301');
+  expect((await readJson<{ error: string }>(response)).error).toContain('Wait 5m 1s for neural cooldown');
+});
