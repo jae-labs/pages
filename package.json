@@ -52,5 +52,10 @@
   "overrides": {
     "yaml": "^2.9.0",
     "vite": "^7.3.5"
+  },
+  "pnpm": {
+    "overrides": {
+      "css-what": "^8.1.0"
+    }
   }
 }
