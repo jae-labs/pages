@@ -332,3 +332,25 @@ describe('hero player viewport warmup', () => {
     }
   });
 });
+
+test('ignores missing hero elements and leaves native media providers alone', () => {
+  const player = new FakeElement();
+  const runtime = createRuntime();
+  bindHeroPlayer(null, runtime);
+  bindHeroVideoTrigger(null, player, runtime);
+  expect(player.dataset.bound).toBeUndefined();
+
+  bindHeroPlayer(player, runtime);
+  const provider = { type: 'native', config: { buffer: 4 } };
+  player.dispatchEvent(new CustomEvent('provider-change', { detail: null }));
+  player.dispatchEvent(new CustomEvent('provider-change', { detail: provider }));
+  expect(provider).toEqual({ type: 'native', config: { buffer: 4 } });
+});
+
+test('keeps hero CTA telemetry safe for an empty tracking value', () => {
+  const cta = new FakeElement();
+  const capture = vi.fn();
+  bindHeroCtaTracking({ querySelectorAll: () => [cta] }, createRuntime({ capture }));
+  cta.dispatchEvent(new Event('click'));
+  expect(capture).toHaveBeenCalledExactlyOnceWith('hero_cta_clicked', { cta: '' });
+});
