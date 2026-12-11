@@ -10,7 +10,7 @@ export default defineConfig({
     serviceWorkers: 'block'
   },
   webServer: {
-    command: 'pnpm preview --host 127.0.0.1 --port 4321 --strictPort --ignore-lock',
+    command: 'pnpm run build && pnpm preview --host 127.0.0.1 --port 4321 --strictPort --ignore-lock',
     env: { SITE_URL: baseURL, SITE_BASE: '/' },
     url: baseURL
   }
