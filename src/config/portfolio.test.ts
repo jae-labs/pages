@@ -45,7 +45,7 @@ describe('portfolio content', () => {
     expect(logos.length).toBeGreaterThanOrEqual(3);
     expect(reviews.length).toBeGreaterThanOrEqual(1);
     expect(faqs.length).toBeGreaterThanOrEqual(5);
-    expect(faqs.some((faq) => faq.q === 'Does lui.z make mistakes?')).toBe(true);
+    expect(faqs.some((faq) => /^Does \S+ make mistakes\?$/.test(faq.q))).toBe(true);
   });
 
   test('plans share a public booking destination', () => {

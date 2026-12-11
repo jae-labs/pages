@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import posthog from 'posthog-js';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -46,8 +47,8 @@ describe('layout analytics module', () => {
       };
     } = {
       location: {
-      href: 'https://justanother.engineer/test',
-      pathname: '/test',
+      href: 'https://example.test/analytics',
+      pathname: '/analytics',
       },
     };
 
@@ -69,8 +70,8 @@ describe('layout analytics module', () => {
       'event',
       'page_view',
       {
-        page_location: 'https://justanother.engineer/test',
-        page_path: '/test',
+        page_location: 'https://example.test/analytics',
+        page_path: '/analytics',
         page_title: 'Test Title',
       },
     ]);
@@ -84,19 +85,23 @@ describe('layout analytics module', () => {
       init: vi.fn(),
     };
 
-    loadPostHog(analyticsWindow as never, 'ph_test_key', 'https://eu.i.posthog.com', client);
-    loadPostHog(analyticsWindow as never, 'ph_test_key', 'https://eu.i.posthog.com', client);
-    loadPostHog({} as never, '', 'https://eu.i.posthog.com', client);
+    loadPostHog(analyticsWindow as never, 'ph_test_key', 'https://analytics.example.test', client);
+    loadPostHog(analyticsWindow as never, 'ph_test_key', 'https://analytics.example.test', client);
+    loadPostHog({} as never, '', 'https://analytics.example.test', client);
+
+    const chatComponent = readFileSync(new URL('../../components/landing/ChatBot.astro', import.meta.url), 'utf8');
+    const chatId = chatComponent.match(/<section id="([^"]+)" class="ph-no-capture\b/)?.[1];
+    if (!chatId) throw new Error('Chat session replay exclusion marker is missing.');
 
     expect(client.init).toHaveBeenCalledTimes(1);
     expect(client.init).toHaveBeenCalledWith('ph_test_key', {
-      api_host: 'https://eu.i.posthog.com',
+      api_host: 'https://analytics.example.test',
       capture_pageview: 'history_change',
       persistence: 'localStorage',
       autocapture: true,
       session_recording: {
         maskAllInputs: true,
-        blockSelector: '#lui-z-chat',
+        blockSelector: `#${chatId}`,
       },
     });
   });
