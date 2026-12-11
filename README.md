@@ -18,7 +18,7 @@ lui.z the true human agent.
 
 Trained over 3.7 decades on production incidents, questionable dashboards, network cables, CI pipelines, cloud bills, human emotions, and the occasional moral judgment.
 
-This repository powers [justanother.engineer](https://justanother.engineer): a cyberpunk-styled static personal landing page that treats Luiz F. C. Martins like a highly opinionated SRE/DevOps model you can deploy into teams, platforms, incidents, and awkward architecture meetings.
+This repository powers [justanother.engineer](https://justanother.engineer): a cyberpunk-styled static personal landing page that presents its author as a highly opinionated SRE/DevOps model you can deploy into teams, platforms, incidents, and awkward architecture meetings.
 
 Under the joke: career history, public recommendations, operating style, sponsorship options, contact paths, and enough blinking yellow to void at least one design warranty.
 
