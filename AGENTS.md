@@ -40,6 +40,7 @@
 - Keep chatbot provider wording vendor-generic in copy unless exact env var names are required.
 - Do not persist chat messages. Store only short-lived rate-limit counters keyed by hashed identities in KV, and exclude the chat widget from session replay.
 - Do not commit large media. Use `media.justanother.engineer` for large public assets.
+- Keep tests aligned with behavior changes. Add tests for new behavior, update tests when behavior changes, and remove tests for deleted behavior while keeping coverage for behavior that remains. Use synthetic fixtures, assert observable outcomes, and run the relevant tests before submitting changes.
 - Update `public/llms.txt` when public discovery content changes and `public/robots.txt` when crawler policy or the sitemap URL changes.
 
 ## Boundaries
