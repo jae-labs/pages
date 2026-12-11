@@ -1,12 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test('the built homepage has a named, navigable document structure', async ({ context, page, baseURL }) => {
+test.beforeEach(async ({ context, baseURL }) => {
   // Preview serves the static build. Keep analytics, media, and other third parties out of the smoke test.
   await context.route('**/*', (route) =>
     new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort()
   );
+});
 
+test('the built homepage has a named, navigable document structure', async ({ page }) => {
   const response = await page.goto('/');
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole('main')).toBeVisible();
@@ -28,4 +30,22 @@ test('the built homepage has a named, navigable document structure', async ({ co
     help,
     elements: nodes.map(({ target }) => target)
   }))).toEqual([]);
+});
+
+test('declining optional cookies keeps the notice dismissed after reload', async ({ page }) => {
+  await page.goto('/');
+
+  const decline = page.getByRole('button', { name: 'Decline', exact: true });
+  const accept = page.getByRole('button', { name: 'Accept', exact: true });
+  await expect(decline).toBeVisible();
+  await expect(accept).toBeVisible();
+
+  await decline.press('Enter');
+  await expect(decline).toBeHidden();
+  await expect(accept).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(decline).toBeHidden();
+  await expect(accept).toBeHidden();
 });
