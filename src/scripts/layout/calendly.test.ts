@@ -2,6 +2,13 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { bindCalendlyButtons, loadCalendly, registerCalendlyButtons } from './calendly';
 
+import { capturePostHog } from './analytics';
+
+vi.mock('./analytics', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./analytics')>(),
+  capturePostHog: vi.fn(),
+}));
+
 class FakeElement extends EventTarget {
   dataset: Record<string, string> = {};
   src = '';
@@ -209,12 +216,16 @@ describe('Calendly loading and navigation fallbacks', () => {
     doc.setButtons([link]);
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', {});
-    vi.stubGlobal('localStorage', { getItem: () => null });
+    vi.stubGlobal('localStorage', { getItem: () => 'accepted' });
     vi.useFakeTimers();
     try {
       vi.resetModules();
       await import('./calendly');
       expect(link.dataset.bound).toBe('true');
+      link.dispatchEvent(new Event('click', { cancelable: true }));
+      expect(capturePostHog).toHaveBeenCalledWith(
+        'calendly_booking_clicked', { url: 'https://calendly.com/example/booking' },
+      );
       link.dispatchEvent(new Event('focus'));
       expect(doc.head.appendedNodes.map((node) => node.href || node.src)).toEqual([
         'https://assets.calendly.com/assets/external/widget.css',
