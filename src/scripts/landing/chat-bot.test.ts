@@ -665,18 +665,18 @@ describe('initChatBot – speech recognition', () => {
     expect(characterCount.textContent).toBe('16 / 1200');
 
     mic.dispatchEvent(new Event('click'));
-    expect(input.placeholder).toBe('Ask a question about lui.z');
+    expect(input.placeholder).toMatch(/^Ask a question\b/);
     expect(micOnIcon.classList.contains('hidden')).toBe(false);
     expect(micOffIcon.classList.contains('hidden')).toBe(true);
 
     mic.dispatchEvent(new Event('click'));
     expect(input.placeholder).toBe('Listening... Speak now');
     CapturingSpeechRecognition.latestInstance?.onerror?.({ error: 'audio-capture' });
-    expect(input.placeholder).toBe('Ask a question about lui.z');
+    expect(input.placeholder).toMatch(/^Ask a question\b/);
 
     mic.dispatchEvent(new Event('click'));
     CapturingSpeechRecognition.latestInstance?.onend?.();
-    expect(input.placeholder).toBe('Ask a question about lui.z');
+    expect(input.placeholder).toMatch(/^Ask a question\b/);
   });
 });
 

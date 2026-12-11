@@ -471,7 +471,7 @@ describe('chat availability and input handling', () => {
   test('reports read-only rate-limit status and does not send an inference request', async () => {
     const fetchUpstream = vi.fn();
     const handler = createChatHandler({ fetchUpstream, now: () => 1_000 });
-    const request = new Request('https://justanother.engineer/api/chat');
+    const request = new Request('https://example.test/api/chat');
     const key = `chat-rate:${await hashClientIdentity('ip:unknown')}`;
     const kv = createKv({ [key]: JSON.stringify({ windowStart: 0, count: RATE_LIMIT_MAX_REQUESTS }) });
     const put = vi.spyOn(kv, 'put');
@@ -486,7 +486,7 @@ describe('chat availability and input handling', () => {
 
   test('reports temporary unavailability when the rate-limit status read fails', async () => {
     const handler = createChatHandler();
-    const request = new Request('https://justanother.engineer/api/chat');
+    const request = new Request('https://example.test/api/chat');
     const kv = createKv();
     vi.spyOn(kv, 'get').mockRejectedValueOnce(new Error('KV unavailable'));
 
@@ -497,7 +497,7 @@ describe('chat availability and input handling', () => {
 
   test('returns an available status before rate-limit storage has been configured', async () => {
     const handler = createChatHandler();
-    const response = await handler(new Request('https://justanother.engineer/api/chat'), {});
+    const response = await handler(new Request('https://example.test/api/chat'), {});
 
     expect(await response.json()).toEqual({ allowed: true, retryAfter: 0 });
   });
@@ -505,7 +505,7 @@ describe('chat availability and input handling', () => {
   test('rejects unsupported methods and does not send any upstream request', async () => {
     const fetchUpstream = vi.fn();
     const handler = createChatHandler({ fetchUpstream });
-    const response = await handler(new Request('https://justanother.engineer/api/chat', { method: 'PUT' }), {});
+    const response = await handler(new Request('https://example.test/api/chat', { method: 'PUT' }), {});
 
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('POST');
@@ -525,7 +525,7 @@ describe('chat availability and input handling', () => {
   });
 
   test('distinguishes malformed JSON from an oversized valid message', async () => {
-    const invalidJson = new Request('https://justanother.engineer/api/chat', {
+    const invalidJson = new Request('https://example.test/api/chat', {
       method: 'POST',
       body: '{',
     });
