@@ -1177,7 +1177,10 @@ describe('chat formatting and input alternatives', () => {
 });
 
 describe('cooldown and response edge cases', () => {
-  test.each([true, false])('does not duplicate a cooldown banner that is still mounted (%s)', async (connected) => {
+  test.each([
+    { scenario: 'reuses a mounted banner', connected: true },
+    { scenario: 'replaces a detached banner', connected: false },
+  ])('$scenario when the server reports a new cooldown', async ({ connected }) => {
     const { doc, log, submit, toggle } = makeChatElements();
     const now = 55_000;
     const fetch = vi.fn().mockResolvedValueOnce(Response.json({ allowed: false, retryAfter: 2 }));
@@ -1190,9 +1193,15 @@ describe('cooldown and response edge cases', () => {
     try {
       initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch, storage }));
       toggle.dispatchEvent(new Event('click'));
-      const originalBanner = log.appendedChildren.at(-1) as FakeElement;
+      const visibleBanners = () => (log.appendedChildren as FakeElement[])
+        .filter((child) => child.isConnected && /cooldown/i.test(child.textContent ?? ''));
+      const initialBanners = visibleBanners();
+      expect(initialBanners).toHaveLength(1);
+      const originalBanner = initialBanners[0] as FakeElement;
+      expect(originalBanner.textContent).toContain('cooldown in progress');
 
       await vi.advanceTimersByTimeAsync(2_000);
+      expect(originalBanner.textContent).toContain('Cooldown complete');
       expect(submit.disabled).toBe(false);
       if (!connected) originalBanner.remove();
       doc.dispatchEvent(new Event('visibilitychange'));
@@ -1200,14 +1209,17 @@ describe('cooldown and response edge cases', () => {
 
       expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
       expect(submit.disabled).toBe(true);
-      expect(log.appendedChildren).toHaveLength(connected ? 1 : 2);
+      const banners = visibleBanners();
+      expect(banners).toHaveLength(1);
+      expect(banners[0]?.textContent).toContain('cooldown in progress');
+      expect(banners.includes(originalBanner)).toBe(connected);
     } finally {
       vi.useRealTimers();
     }
   });
 
   test('does not reinstate a persisted cooldown with less than half a second remaining', async () => {
-    const { doc, submit, toggle } = makeChatElements();
+    const { doc, log, submit, toggle } = makeChatElements();
     const now = 10_000;
     const storage = {
       getItem: vi.fn(() => String(now + 200)),
@@ -1224,7 +1236,10 @@ describe('cooldown and response edge cases', () => {
       expect(storage.setItem).not.toHaveBeenCalled();
       expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/chat');
       expect(submit.disabled).toBe(false);
-      expect(vi.getTimerCount()).toBe(0);
+      expect(log.appendedChildren).not.toContainEqual(expect.objectContaining({
+        isConnected: true,
+        textContent: expect.stringMatching(/cooldown/i),
+      }));
     } finally {
       vi.useRealTimers();
     }
