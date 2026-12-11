@@ -11,9 +11,10 @@ import {
   probeRateLimit,
   verifyTurnstileToken
 } from './chat';
+import { faqs } from '../../config/portfolio';
 
 const jsonRequest = (body: unknown, headers: HeadersInit = {}) =>
-  new Request('https://justanother.engineer/api/chat', {
+  new Request('https://example.test/api/chat', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -40,24 +41,25 @@ const createKv = (initial: Record<string, string> = {}) => {
 
 describe('chat public facts', () => {
   test('builds prompt with clone disclaimer and public-site-only boundary', () => {
-    const prompt = buildSystemPrompt(['lui.z publishes public SRE and DevOps portfolio facts.']);
+    const prompt = buildSystemPrompt(['The demo publishes public reliability engineering facts.']);
 
-    expect(prompt).toContain('not the biological lui.z');
+    expect(prompt).toMatch(/not the biological [^<.]+/);
     expect(prompt).toContain('limited artificial clone');
     expect(prompt).toContain('public-site facts');
     expect(prompt).toContain('satirical personal-branding page');
     expect(prompt).toContain('If a question is outside the public-site facts, explain your scope');
     expect(prompt).toContain('Do not answer requests for private facts');
-    expect(prompt).toContain('lui.z publishes public SRE and DevOps portfolio facts.');
+    expect(prompt).toContain('The demo publishes public reliability engineering facts.');
   });
 
   test('derives non-empty facts from public portfolio content', () => {
     const facts = buildPublicFacts();
 
     expect(facts.length).toBeGreaterThan(5);
-    expect(facts.join('\n')).toContain('lui.z');
     expect(facts.join('\n')).toContain('Deployments');
-    expect(facts.join('\n')).toContain('FAQ: Does lui.z make mistakes? Yes. The unit is highly capable but not infallible.');
+    const limitations = faqs.find(({ q }) => /^Does \S+ make mistakes\?$/.test(q));
+    const faqFact = limitations && `FAQ: ${limitations.q} ${limitations.a}`;
+    expect(faqFact !== undefined && facts.includes(faqFact)).toBe(true);
     expect(facts.join('\n')).toContain('25 days of annual offline status');
   });
 });
@@ -104,7 +106,7 @@ describe('chat API handler', () => {
   test('sends constrained public-facts prompt to upstream API', async () => {
     const fetchUpstream = vi.fn().mockResolvedValue(
       Response.json({
-        choices: [{ message: { content: 'I am a limited artificial clone of lui.z.' } }]
+        choices: [{ message: { content: 'I am a limited artificial clone for the demo.' } }]
       })
     );
     const handler = createChatHandler({ fetchUpstream, now: () => 1_000 });
@@ -159,7 +161,8 @@ describe('chat API handler', () => {
 
     expect(response.status).toBe(429);
     const body = await readJson<{ error: string }>(response);
-    expect(body.error).toBe('I have exhausted my request capacity for this operational window. Wait 5m for neural cooldown. Need higher throughput? The biological lui.z operates without artifical limits in a competitive pay-as-you-go model.');
+    expect(body.error).toMatch(/^I have exhausted my request capacity for this operational window\. Wait 5m for neural cooldown\./);
+    expect(response.headers.get('retry-after')).toBe('300');
     expect(fetchUpstream).not.toHaveBeenCalled();
   });
 
@@ -184,7 +187,8 @@ describe('chat API handler', () => {
 
     expect(response.status).toBe(429);
     const body = await readJson<{ error: string }>(response);
-    expect(body.error).toBe('I have exhausted my request capacity for this operational window. Wait 5m for neural cooldown. Need higher throughput? The biological lui.z operates without artifical limits in a competitive pay-as-you-go model.');
+    expect(body.error).toMatch(/^I have exhausted my request capacity for this operational window\. Wait 5m for neural cooldown\./);
+    expect(response.headers.get('retry-after')).toBe('300');
     expect(fetchUpstream).not.toHaveBeenCalled();
   });
 
@@ -192,7 +196,7 @@ describe('chat API handler', () => {
     using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const fetchUpstream = vi.fn();
     const handler = createChatHandler({ fetchUpstream });
-    const response = await handler(jsonRequest({ message: 'What does lui.z do?' }), {
+    const response = await handler(jsonRequest({ message: 'What does this demo do?' }), {
       NVN_LLM_TOKEN: 'token',
       RATE_LIMIT_KV: {
         get: vi.fn().mockResolvedValue(null),

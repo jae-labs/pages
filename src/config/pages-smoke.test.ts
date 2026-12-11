@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { smokeDeployment } from '../../scripts/smoke-pages.mjs';
 
-const origin = 'https://ae12b34f.jae-pages.pages.dev';
+const smokeSource = readFileSync(new URL('../../scripts/smoke-pages.mjs', import.meta.url), 'utf8');
+const pageSource = readFileSync(new URL('../pages/index.astro', import.meta.url), 'utf8');
+const project = smokeSource.match(/RELEASE_HOST = \/\^\[0-9a-f\]\{8\}\\\.([\w-]+)\\\.pages\\\.dev\$\//)?.[1];
+const title = pageSource.match(/<Layout\s+title="([^"]+)"/)?.[1];
+if (!project || !title) throw new Error('Production deployment project or homepage title is missing.');
+
+const origin = `https://ae12b34f.${project}.pages.dev`;
 const asset = '/_astro/Layout.astro.aB12-CD3.js';
-const homepage = `<TITLE> lui.z | portfolio </TITLE><main class="page"></main>
+const homepage = `<TITLE> ${title} </TITLE><main class="page"></main>
   <script src="https://elsewhere.test${asset}"></script>
   <script defer SRC = '${asset}'></script>`;
 const html = (body: string) => new Response(body, { headers: { 'content-type': 'text/html; charset=UTF-8' } });
@@ -21,12 +28,15 @@ describe('Cloudflare deployment smoke', () => {
   });
 
   it.each([
-    '', 'http://ae12b34f.jae-pages.pages.dev', 'https://branch.jae-pages.pages.dev',
-    'https://ae12b34f.jae-pages.pages.dev.attacker.test', origin + '/not-the-homepage'
-  ])('refuses an unsafe or mutable deployment URL before sending any request: %s', async (value) => {
+    ['empty', ''],
+    ['non-HTTPS', origin.replace('https:', 'http:')],
+    ['mutable build alias', `https://branch.${project}.pages.dev`],
+    ['unexpected host suffix', origin + '.elsewhere.test'],
+    ['non-root route', origin + '/not-the-homepage'],
+  ])('refuses an unsafe or mutable deployment URL: %s', async (label, value) => {
     const request = vi.fn<typeof fetch>();
     await expect(smokeDeployment(value, homepage, request)).rejects.toThrow(/deployment URL/);
-    expect(request).not.toHaveBeenCalled();
+    expect(request, label).not.toHaveBeenCalled();
   });
 
   it('rejects a stale homepage asset instead of accepting any published hash', async () => {

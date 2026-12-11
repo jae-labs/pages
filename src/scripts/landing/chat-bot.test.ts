@@ -553,7 +553,7 @@ describe('initChatBot – clear action', () => {
     const { doc, toggle, clear, input, log } = makeChatElements();
     const runtime = makeFakeRuntime();
 
-    log.innerHTML = '<p>How can I help you today?</p><button>What is lui.z?</button>';
+    log.innerHTML = '<p>How can I help you today?</p><button>What can this demo do?</button>';
     initChatBot(doc as unknown as ChatDocumentLike, runtime);
     toggle.dispatchEvent(new Event('click'));
     input.value = 'Draft message';
@@ -562,7 +562,7 @@ describe('initChatBot – clear action', () => {
 
     expect(input.value).toBe('');
     expect(log.innerHTML).toContain('How can I help you today?');
-    expect(log.innerHTML).toContain('What is lui.z?');
+    expect(log.innerHTML).toContain('What can this demo do?');
   });
 
   test('discards a pending reply and restores the composer when starting a new chat', async () => {

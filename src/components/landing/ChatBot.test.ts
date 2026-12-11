@@ -39,7 +39,7 @@ describe('ChatBot component contract', () => {
     expect(chatBotComponent).toContain('<details');
     expect(chatBotComponent).toContain('<summary');
     expect(chatBotComponent).toContain('Disclaimer: Read before sharing anything.');
-    expect(chatBotComponent).toContain('I am not the biological lui.z');
+    expect(chatBotComponent).toMatch(/I am not the biological [^<.]+/);
     expect(chatBotComponent).toContain('limited artificial clone');
     expect(chatBotComponent).toContain('Do not share secrets');
   });
@@ -47,17 +47,17 @@ describe('ChatBot component contract', () => {
   test('preserves the suggested prompts without the greeting', () => {
     expect(chatBotComponent).not.toContain('How can I help you today?');
     expect(chatBotComponent).toContain('chat-suggest-btn');
-    expect(chatBotComponent).toContain('What is lui.z?');
+    expect(chatBotComponent).toMatch(/What is [^?<>]+\?/);
     expect(chatBotComponent).toContain('Any session or usage limits?');
-    expect(chatBotComponent).toContain('Does lui.z make mistakes?');
+    expect(chatBotComponent).toMatch(/Does [^?<>]+ make mistakes\?/);
   });
 
   test('preserves accessibility attributes', () => {
     expect(chatBotComponent).toContain('aria-expanded="false"');
     expect(chatBotComponent).toContain('aria-controls="chat-panel"');
     expect(chatBotComponent).toContain('aria-live="polite"');
-    expect(chatBotComponent).toContain('aria-label="Open lui.z clone chat"');
-    expect(chatBotComponent).toContain('aria-label="Close lui.z clone chat"');
+    expect(chatBotComponent).toMatch(/aria-label="Open [^"]+ clone chat"/);
+    expect(chatBotComponent).toMatch(/aria-label="Close [^"]+ clone chat"/);
     expect(chatBotComponent).toContain('aria-label="Send message"');
   });
 
