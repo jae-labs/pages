@@ -20,7 +20,7 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "astro check",
     "astro": "astro",
-    "test:a11y": "playwright test"
+    "test:browser": "pnpm run build && playwright test"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
