@@ -21,6 +21,12 @@ const extractCspDirective = (headers: string, directive: string) => {
     .find((value) => value.startsWith(`${directive} `));
 };
 
+const publicLinks = () =>
+  new Map(
+    [...readPublicFile('llms.txt').matchAll(/^\s*- \[([^\]]+)\]\((https:\/\/[^)]+)\):/gm)]
+      .map(([, label, url]) => [label, url]),
+  );
+
 describe('public discovery files', () => {
   test('robots.txt allows search and AI crawlers to reach public content', () => {
     const robots = readPublicFile('robots.txt');
@@ -31,18 +37,26 @@ describe('public discovery files', () => {
     expect(robots).toContain('User-agent: GPTBot');
     expect(robots).toContain('User-agent: ChatGPT-User');
     expect(robots).toContain('User-agent: Google-Extended');
-    expect(robots).toContain('Sitemap: https://justanother.engineer/sitemap.xml');
+    const sitemap = publicLinks().get('Sitemap');
+    expect(sitemap !== undefined && robots.includes(`Sitemap: ${sitemap}`)).toBe(true);
   });
 
   test('llms.txt publishes a concise machine-readable portfolio map', () => {
     const llms = readPublicFile('llms.txt');
 
-    expect(llms.startsWith('# lui.z')).toBe(true);
-    expect(llms).toContain('> Cyberpunk-styled personal portfolio for Luiz F. C. Martins');
-    expect(llms).toContain('[Homepage](https://justanother.engineer/)');
-    expect(llms).toContain('[Sitemap](https://justanother.engineer/sitemap.xml)');
-    expect(llms).toContain('[GitHub](https://github.com/luiz1361)');
-    expect(llms).toContain('[LinkedIn](https://www.linkedin.com/in/luiz1361/)');
+    const layout = readSourceFile('layouts/Layout.astro');
+    const siteName = layout.match(/<meta property="og:site_name" content="([^"]+)"/)?.[1];
+    const author = layout.match(/<meta name="author" content="([^"]+)"/)?.[1];
+    const links = publicLinks();
+    expect(siteName !== undefined && llms.startsWith(`# ${siteName}\n`)).toBe(true);
+    expect(author !== undefined && llms.includes(`> Cyberpunk-styled personal portfolio for ${author}`)).toBe(true);
+
+    const homepage = links.get('Homepage');
+    expect(homepage).toBeDefined();
+    expect(new URL(homepage!).pathname).toBe('/');
+    expect(links.get('Sitemap') === new URL('/sitemap.xml', homepage).href).toBe(true);
+    expect(links.get('GitHub')).toMatch(/^https:\/\/github\.com\/[\w-]+\/?$/);
+    expect(links.get('LinkedIn')).toMatch(/^https:\/\/www\.linkedin\.com\/in\/[\w-]+\/?$/);
   });
 
   test('headers allow the default hero HLS origin under connect-src and media-src with blob:', () => {

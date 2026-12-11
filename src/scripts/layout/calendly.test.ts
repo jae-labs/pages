@@ -95,7 +95,7 @@ describe('calendly client module', () => {
 
   test('tracks consented clicks and preloads on hover', () => {
     const button = new FakeElement();
-    button.dataset.calendlyUrl = 'https://calendly.com/justanother-engineer/demo';
+    button.dataset.calendlyUrl = 'https://booking.example.test/demo';
 
     const capture = vi.fn();
     const loadCalendlyMock = vi.fn();
@@ -129,16 +129,16 @@ describe('calendly client module', () => {
     expect(button.dataset.bound).toBe('true');
     expect(loadCalendlyMock).toHaveBeenCalledOnce();
     expect(capture).toHaveBeenCalledWith('calendly_booking_clicked', {
-      url: 'https://calendly.com/justanother-engineer/demo',
+      url: 'https://booking.example.test/demo',
     });
     expect(initPopupWidget).toHaveBeenCalledWith({
-      url: 'https://calendly.com/justanother-engineer/demo',
+      url: 'https://booking.example.test/demo',
     });
   });
 
   test('lets the booking anchor navigate when the widget is unavailable', () => {
     const link = new FakeElement();
-    link.dataset.calendlyUrl = 'https://calendly.com/justanother-engineer/demo';
+    link.dataset.calendlyUrl = 'https://booking.example.test/demo';
     bindCalendlyButtons({ querySelectorAll: () => [link] }, {
       capture: vi.fn(),
       isConsentAccepted: () => false,
@@ -153,9 +153,9 @@ describe('calendly client module', () => {
 
   test('rebinds new calendly links on astro page transitions', () => {
     const firstButton = new FakeElement();
-    firstButton.dataset.calendlyUrl = 'https://calendly.com/one';
+    firstButton.dataset.calendlyUrl = 'https://booking.example.test/one';
     const secondButton = new FakeElement();
-    secondButton.dataset.calendlyUrl = 'https://calendly.com/two';
+    secondButton.dataset.calendlyUrl = 'https://booking.example.test/two';
 
     const doc = new FakeDocument();
     doc.readyState = 'loading';
@@ -212,7 +212,7 @@ describe('Calendly loading and navigation fallbacks', () => {
   test('automatically binds existing links after the DOM is ready', async () => {
     const doc = new FakeDocument();
     const link = new FakeElement();
-    link.dataset.calendlyUrl = 'https://calendly.com/example/booking';
+    link.dataset.calendlyUrl = 'https://booking.example.test/booking';
     doc.setButtons([link]);
     vi.stubGlobal('document', doc);
     vi.stubGlobal('window', {});
@@ -224,7 +224,7 @@ describe('Calendly loading and navigation fallbacks', () => {
       expect(link.dataset.bound).toBe('true');
       link.dispatchEvent(new Event('click', { cancelable: true }));
       expect(capturePostHog).toHaveBeenCalledWith(
-        'calendly_booking_clicked', { url: 'https://calendly.com/example/booking' },
+        'calendly_booking_clicked', { url: 'https://booking.example.test/booking' },
       );
       link.dispatchEvent(new Event('focus'));
       expect(doc.head.appendedNodes.map((node) => node.href || node.src)).toEqual([

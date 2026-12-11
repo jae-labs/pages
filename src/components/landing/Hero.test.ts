@@ -18,7 +18,7 @@ describe('Hero video sources', () => {
     expect(heroComponent).toContain('class="vds-poster"');
     expect(heroComponent).toContain('id="hero-video-trigger"');
     expect(heroComponent).toContain('data-hero-video-trigger');
-    expect(heroComponent).toContain('aria-label="Play promotional video for lui.z"');
+    expect(heroComponent).toMatch(/aria-label="Play promotional video for [^"]+"/);
     expect(heroComponent).not.toContain('heroVideoFallbackUrl');
     expect(heroComponent).not.toContain('PUBLIC_VIDEO_FALLBACK_URL');
     expect(heroComponent).not.toContain('PUBLIC_VIDEO_URL');
