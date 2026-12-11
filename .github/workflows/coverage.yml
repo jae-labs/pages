@@ -13,7 +13,9 @@ concurrency:
 jobs:
   publish-coverage:
     name: Publish coverage
-    uses: jae-labs/.github/.github/workflows/repo-pages-coverage.yml@main
+    uses: jae-labs/.github/.github/workflows/reusable-ops-vitest-coverage.yml@main
     permissions:
       contents: read
       id-token: write
+    with:
+      package-manager: pnpm
