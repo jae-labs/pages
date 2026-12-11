@@ -1,10 +1,12 @@
+import posthog from 'posthog-js';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ACCEPTED, COOKIE_CONSENT_KEY, loadAnalytics, loadPostHog, isConsentAccepted } from './analytics';
+import { ACCEPTED, COOKIE_CONSENT_KEY, loadAnalytics, loadPostHog, isConsentAccepted, capturePostHog, capturePostHogIfConsented } from './analytics';
 
 vi.mock('posthog-js', () => ({
   default: {
     init: vi.fn(),
+    capture: vi.fn(),
   },
 }));
 
@@ -105,5 +107,37 @@ describe('layout analytics module', () => {
         getItem: (key: string) => (key === COOKIE_CONSENT_KEY ? ACCEPTED : null),
       }),
     ).toBe(true);
+  });
+});
+
+describe('consented PostHog delivery', () => {
+  test('initializes the lazy client and allows retry after initialization fails', async () => {
+    const analyticsWindow = { __posthog_initialized: false };
+    const init = vi.mocked(posthog.init);
+    init.mockClear();
+    init.mockImplementationOnce(() => { throw new Error('SDK unavailable'); });
+
+    loadPostHog(analyticsWindow as never, 'ph_test_key');
+    await vi.waitFor(() => {
+      expect(init).toHaveBeenCalledOnce();
+      expect(analyticsWindow.__posthog_initialized).toBe(false);
+    });
+
+    loadPostHog(analyticsWindow as never, 'ph_test_key');
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(2));
+    expect(analyticsWindow.__posthog_initialized).toBe(true);
+  });
+
+  test('only sends events with consent, preserving optional properties', async () => {
+    const capture = vi.mocked(posthog.capture);
+    capture.mockClear();
+
+    capturePostHogIfConsented('not-consented', undefined, { getItem: () => 'rejected' });
+    capturePostHogIfConsented('consented', { source: 'test' }, { getItem: () => 'accepted' });
+    capturePostHog('no-properties');
+
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
+    expect(capture).toHaveBeenCalledWith('consented', { source: 'test' });
+    expect(capture).toHaveBeenCalledWith('no-properties');
   });
 });

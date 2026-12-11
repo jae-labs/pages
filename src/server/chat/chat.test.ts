@@ -7,6 +7,8 @@ import {
   checkRateLimit,
   createChatHandler,
   hashClientIdentity,
+  parseMessage,
+  probeRateLimit,
   verifyTurnstileToken
 } from './chat';
 
@@ -462,5 +464,108 @@ describe('Turnstile captcha verification', () => {
     expect(body.error).toBe('Security verification is required.');
     expect(fetchTurnstile).not.toHaveBeenCalled();
     expect(fetchUpstream).not.toHaveBeenCalled();
+  });
+});
+
+describe('chat availability and input handling', () => {
+  test('reports read-only rate-limit status and does not send an inference request', async () => {
+    const fetchUpstream = vi.fn();
+    const handler = createChatHandler({ fetchUpstream, now: () => 1_000 });
+    const request = new Request('https://justanother.engineer/api/chat');
+    const key = `chat-rate:${await hashClientIdentity('ip:unknown')}`;
+    const kv = createKv({ [key]: JSON.stringify({ windowStart: 0, count: RATE_LIMIT_MAX_REQUESTS }) });
+    const put = vi.spyOn(kv, 'put');
+
+    const response = await handler(request, { RATE_LIMIT_KV: kv });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ allowed: false, retryAfter: 599 });
+    expect(put).not.toHaveBeenCalled();
+    expect(fetchUpstream).not.toHaveBeenCalled();
+  });
+
+  test('reports temporary unavailability when the rate-limit status read fails', async () => {
+    const handler = createChatHandler();
+    const request = new Request('https://justanother.engineer/api/chat');
+    const kv = createKv();
+    vi.spyOn(kv, 'get').mockRejectedValueOnce(new Error('KV unavailable'));
+
+    const response = await handler(request, { RATE_LIMIT_KV: kv });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'The clone is temporarily unavailable.' });
+  });
+
+  test('returns an available status before rate-limit storage has been configured', async () => {
+    const handler = createChatHandler();
+    const response = await handler(new Request('https://justanother.engineer/api/chat'), {});
+
+    expect(await response.json()).toEqual({ allowed: true, retryAfter: 0 });
+  });
+
+  test('rejects unsupported methods and does not send any upstream request', async () => {
+    const fetchUpstream = vi.fn();
+    const handler = createChatHandler({ fetchUpstream });
+    const response = await handler(new Request('https://justanother.engineer/api/chat', { method: 'PUT' }), {});
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get('allow')).toBe('POST');
+    expect(fetchUpstream).not.toHaveBeenCalled();
+  });
+
+  test('returns distinct errors for missing inference and storage configuration', async () => {
+    const handler = createChatHandler();
+    for (const [env, error] of [
+      [{}, 'The clone is not configured.'],
+      [{ NVN_LLM_TOKEN: 'token' }, 'The clone is temporarily unavailable.'],
+    ] as const) {
+      const response = await handler(jsonRequest({ message: 'Hello' }), env);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error });
+    }
+  });
+
+  test('distinguishes malformed JSON from an oversized valid message', async () => {
+    const invalidJson = new Request('https://justanother.engineer/api/chat', {
+      method: 'POST',
+      body: '{',
+    });
+    await expect(parseMessage(invalidJson)).resolves.toEqual({ error: 'Request body must be valid JSON.' });
+    await expect(parseMessage(jsonRequest({ message: 'a'.repeat(1_201) }))).resolves.toEqual({
+      error: 'Message must be 1200 characters or fewer.',
+    });
+  });
+});
+
+describe('chat availability probe', () => {
+  test.each([
+    null,
+    '{invalid',
+    JSON.stringify({ windowStart: 0, count: 10 }),
+    JSON.stringify({ windowStart: 599, count: 9 }),
+  ])('allows the probe with missing, corrupt, expired, or spare capacity (%j)', async (stored) => {
+    const kv = createKv(stored === null ? {} : { 'chat-rate:identity': stored });
+    const put = vi.spyOn(kv, 'put');
+
+    await expect(probeRateLimit(kv, 'identity', 600_000)).resolves.toEqual({
+      allowed: true,
+      retryAfter: 0,
+    });
+    expect(put).not.toHaveBeenCalled();
+  });
+});
+
+describe('inference failure details', () => {
+  test.each([
+    ['invalid JSON', () => Promise.resolve(new Response('not JSON')), 'invalid_response'],
+    ['empty response', () => Promise.resolve(Response.json({ choices: [] })), 'invalid_response'],
+    ['network failure', () => Promise.reject(new Error('offline')), 'transport'],
+  ] as const)('classifies %s without exposing upstream details', async (_label, fetchUpstream, kind) => {
+    await expect(buildChatResponse('Hello', 'token', fetchUpstream)).rejects.toMatchObject({ kind });
+  });
+
+  test('treats a failed verification request as unverified', async () => {
+    const fetchFn = vi.fn().mockRejectedValueOnce(new Error('offline'));
+
+    await expect(verifyTurnstileToken('test-token', 'test-key', '203.0.113.1', fetchFn)).resolves.toBe(false);
   });
 });

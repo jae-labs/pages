@@ -1,6 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { registerCookieBanner, initCookieBanner } from './cookie-consent';
+import { loadAnalytics, loadPostHog } from './analytics';
+
+vi.mock('./analytics', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./analytics')>(),
+  loadAnalytics: vi.fn(),
+  loadPostHog: vi.fn(),
+}));
 
 class FakeClassList {
   tokens = new Set<string>(['hidden']);
@@ -116,4 +123,20 @@ describe('cookie consent client module', () => {
     expect(doc.accept.dataset.bound).toBe('true');
     expect(doc.decline.dataset.bound).toBe('true');
   });
+});
+
+test('automatically hides the banner and starts analytics for previously accepted consent', async () => {
+  const doc = new FakeDocument();
+  doc.banner.classList.remove('hidden');
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('localStorage', new FakeStorage({ 'cookie-consent': 'accepted' }));
+  try {
+    vi.resetModules();
+    await import('./cookie-consent');
+    expect(doc.banner.classList.has('hidden')).toBe(true);
+    expect(loadAnalytics).toHaveBeenCalledOnce();
+    expect(loadPostHog).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
