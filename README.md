@@ -5,6 +5,7 @@
 <p align="center">
 <a href="https://justanother.engineer"><img src="https://img.shields.io/website?url=https%3A%2F%2Fjustanother.engineer&label=website" alt="Website"></a>
 <a href="https://github.com/jae-labs/pages/actions/workflows/ci.yml"><img src="https://github.com/jae-labs/pages/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="https://codecov.io/gh/jae-labs/pages"><img src="https://codecov.io/gh/jae-labs/pages/branch/main/graph/badge.svg" alt="Test coverage"></a>
 <a href="LICENSE"><img src="https://img.shields.io/github/license/jae-labs/pages" alt="License"></a>
 <a href="https://github.com/jae-labs/pages/issues"><img src="https://img.shields.io/github/issues/jae-labs/pages" alt="GitHub issues"></a>
 <a href="https://github.com/jae-labs/pages/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/pages" alt="GitHub stars"></a>
