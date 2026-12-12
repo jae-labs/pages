@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { bindCalendlyButtons, loadCalendly, registerCalendlyButtons } from './calendly';
 
-import { capturePostHog } from './analytics';
+import { capturePostHog, isConsentAccepted } from './analytics';
 
 vi.mock('./analytics', async (importOriginal) => ({
   ...await importOriginal<typeof import('./analytics')>(),
@@ -134,6 +134,36 @@ describe('calendly client module', () => {
     expect(initPopupWidget).toHaveBeenCalledWith({
       url: 'https://booking.example.test/demo',
     });
+  });
+
+  test('opens the booking widget without tracking when consent storage is blocked', () => {
+    const button = new FakeElement();
+    const url = 'https://booking.example.test/meeting';
+    button.dataset.calendlyUrl = url;
+    const initPopupWidget = vi.fn();
+    const capture = vi.fn();
+    const storage = {
+      getItem() {
+        throw new DOMException('Consent storage is blocked', 'SecurityError');
+      },
+    };
+    const listeners = vi.spyOn(button, 'addEventListener');
+
+    bindCalendlyButtons({ querySelectorAll: () => [button] }, {
+      capture,
+      isConsentAccepted: () => isConsentAccepted(storage),
+      loadCalendly: vi.fn(),
+      calendlyWindow: { Calendly: { initPopupWidget } } as never,
+    });
+
+    const click = new Event('click', { cancelable: true });
+    const listener = listeners.mock.calls.find(([type]) => type === 'click')?.[1];
+    if (typeof listener !== 'function') throw new Error('Booking click listener was not bound');
+    listener(click);
+
+    expect(initPopupWidget).toHaveBeenCalledExactlyOnceWith({ url });
+    expect(click.defaultPrevented).toBe(true);
+    expect(capture).not.toHaveBeenCalled();
   });
 
   test('lets the booking anchor navigate when the widget is unavailable', () => {
