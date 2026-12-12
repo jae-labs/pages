@@ -37,6 +37,7 @@ interface ChatElementBase extends EventTarget {
 
 interface ChatButtonLike extends ChatElementBase {
   disabled: boolean;
+  focus: (options?: FocusOptions) => void;
   setAttribute: (name: string, value: string) => void;
   querySelector: (selector: string) => { classList: Pick<ChatClassListLike, 'add' | 'remove' | 'toggle'> } | null;
 }
@@ -653,6 +654,7 @@ export const initChatBot = (
         panelEl.style.height = '';
         panelEl.style.top = '';
       }
+      toggle.focus({ preventScroll: true });
     }
   };
 
