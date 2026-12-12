@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
   RATE_LIMIT_MAX_REQUESTS,
+  RATE_LIMIT_WINDOW_SECONDS,
   buildChatResponse,
   buildPublicFacts,
   buildSystemPrompt,
@@ -91,6 +92,50 @@ describe('chat rate limiting', () => {
 });
 
 describe('chat API handler', () => {
+  test('shares one fixed-window quota between requests and read-only probes without affecting another client', async () => {
+    const kv = createKv();
+    let nowMs = 1_000;
+    const fetchUpstream = vi.fn().mockImplementation(() =>
+      Promise.resolve(Response.json({ choices: [{ message: { content: 'Example reply' } }] }))
+    );
+    const handler = createChatHandler({ fetchUpstream, now: () => nowMs });
+    const env = { NVN_LLM_TOKEN: 'test-token', RATE_LIMIT_KV: kv };
+    const ip = '203.0.113.10';
+    const send = (identity: string) => handler(
+      jsonRequest({ message: 'Hello' }, { 'cf-connecting-ip': identity }), env
+    );
+    const probe = () => handler(
+      new Request('https://example.test/api/chat', { headers: { 'cf-connecting-ip': ip } }), env
+    );
+
+    for (let count = 1; count <= RATE_LIMIT_MAX_REQUESTS; count++) {
+      const response = await send(ip);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ remaining: RATE_LIMIT_MAX_REQUESTS - count });
+    }
+    const beforeProbe = new Map(kv.values);
+    expect(await (await probe()).json()).toEqual({ allowed: false, retryAfter: RATE_LIMIT_WINDOW_SECONDS });
+    expect(kv.values).toEqual(beforeProbe);
+
+    nowMs += (RATE_LIMIT_WINDOW_SECONDS - 1) * 1_000;
+    const blocked = await send(ip);
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get('retry-after')).toBe('1');
+    expect(fetchUpstream).toHaveBeenCalledTimes(RATE_LIMIT_MAX_REQUESTS);
+    expect(kv.values).toEqual(beforeProbe);
+
+    const otherClient = await send('203.0.113.11');
+    expect(otherClient.status).toBe(200);
+    expect(await otherClient.json()).toMatchObject({ remaining: RATE_LIMIT_MAX_REQUESTS - 1 });
+
+    nowMs += 1_000;
+    expect(await (await probe()).json()).toEqual({ allowed: true, retryAfter: 0 });
+    const nextWindow = await send(ip);
+    expect(nextWindow.status).toBe(200);
+    expect(await nextWindow.json()).toMatchObject({ remaining: RATE_LIMIT_MAX_REQUESTS - 1 });
+    expect(fetchUpstream).toHaveBeenCalledTimes(RATE_LIMIT_MAX_REQUESTS + 2);
+  });
+
   test.each(['', null, 42, {}])('rejects invalid messages (%j) before calling upstream', async (message) => {
     const fetchUpstream = vi.fn();
     const handler = createChatHandler({ fetchUpstream });
