@@ -74,6 +74,32 @@ test('accepting optional cookies keeps the notice dismissed after navigating and
   await expect(decline).toBeHidden();
 });
 
+test('the Network Tools shortcut still works after Back and preserves a cookie decline', async ({ page }) => {
+  await page.goto('/');
+  const decline = page.getByRole('button', { name: 'Decline', exact: true });
+  await expect(decline).toBeVisible();
+  await decline.press('Enter');
+  await expect(decline).toBeHidden();
+
+  const homeUrl = page.url();
+  const toolsFrame = page.getByRole('main').getByTitle(/Network Tools$/);
+
+  await page.keyboard.press('Control+j');
+  await expect(page).toHaveURL(/\/tools\/?$/);
+  await expect(toolsFrame).toBeVisible();
+  await expect(decline).toBeHidden();
+
+  await page.goBack();
+  await expect(page).toHaveURL(homeUrl);
+  await expect(page.getByRole('heading', { name: /^benchmarks$/i })).toBeVisible();
+  await expect(decline).toBeHidden();
+
+  await page.keyboard.press('Control+j');
+  await expect(page).toHaveURL(/\/tools\/?$/);
+  await expect(toolsFrame).toBeVisible();
+  await expect(decline).toBeHidden();
+});
+
 test('opened chat exposes named controls and valid ARIA', async ({ page }) => {
   await page.goto('/');
 
