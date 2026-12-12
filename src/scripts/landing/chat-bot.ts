@@ -700,7 +700,8 @@ export const initChatBot = (
 
   input.addEventListener('keydown', (event: Event) => {
     const ke = event as KeyboardEvent;
-    if (ke.key !== 'Enter' || ke.shiftKey) return;
+    // Legacy IME event ordering can clear isComposing before the final Enter.
+    if (ke.key !== 'Enter' || ke.shiftKey || ke.isComposing || ke.keyCode === 229) return;
     ke.preventDefault();
     if (isTurnstileVerified) form.requestSubmit();
   });
