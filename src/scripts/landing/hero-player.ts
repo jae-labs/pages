@@ -287,6 +287,7 @@ export const bindHeroVideoTrigger = (
       await startPlayback(event);
     } catch {
       setTriggerLoading(trigger, false);
+      trigger.hidden = false;
     }
   });
 
