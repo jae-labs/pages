@@ -16,7 +16,7 @@ test('only the active review link is reachable and the controls keep focus', asy
   const next = reviews.getByRole('button', { name: 'Next review' });
 
   await expect(accessibleLink).toHaveCount(1);
-  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText());
+  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText(), { useInnerText: true });
   await accessibleLink.focus();
   await page.keyboard.press('Tab');
   await expect(previous).toBeFocused();
@@ -26,16 +26,16 @@ test('only the active review link is reachable and the controls keep focus', asy
   await page.keyboard.press('Enter');
   await expect(next).toBeFocused();
   await expect(accessibleLink).toHaveCount(1);
-  await expect(accessibleLink).toHaveText(await renderedLinks.nth(1).innerText());
+  await expect(accessibleLink).toHaveText(await renderedLinks.nth(1).innerText(), { useInnerText: true });
 
   await previous.press('Enter');
   await expect(previous).toBeFocused();
-  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText());
+  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText(), { useInnerText: true });
 
   const third = reviews.getByRole('button', { name: 'Go to slide 3' });
   await third.press('Enter');
   await expect(third).toBeFocused();
-  await expect(accessibleLink).toHaveText(await renderedLinks.nth(2).innerText());
+  await expect(accessibleLink).toHaveText(await renderedLinks.nth(2).innerText(), { useInnerText: true });
 });
 
 test('waiting does not move a focused review away', async ({ page }) => {
@@ -62,6 +62,6 @@ test.describe('reviews without JavaScript', () => {
     const reviews = page.locator('#reviews');
     const first = reviews.locator('#review-track a').first();
     await expect(reviews.getByRole('link')).toHaveCount(1);
-    await expect(reviews.getByRole('link')).toHaveText(await first.innerText());
+    await expect(reviews.getByRole('link')).toHaveText(await first.innerText(), { useInnerText: true });
   });
 });
