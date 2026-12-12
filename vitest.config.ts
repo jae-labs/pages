@@ -6,8 +6,8 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     watch: false,
     coverage: {
-      include: ['src/**/*.{ts,tsx,js,mjs,cjs}'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
+      include: ['src/**/*.{ts,tsx,js,mjs,cjs}', 'functions/**/*.{ts,tsx,js,mjs,cjs}'],
+      exclude: ['**/*.test.ts', '**/*.d.ts'],
       reporter: ['text', 'lcov']
     }
   }
