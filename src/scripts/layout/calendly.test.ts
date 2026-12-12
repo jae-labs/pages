@@ -151,21 +151,24 @@ describe('calendly client module', () => {
     expect(click.defaultPrevented).toBe(false);
   });
 
-  test('rebinds new calendly links on astro page transitions', () => {
+  test('opens the current booking link once after Astro replaces the page', () => {
     const firstButton = new FakeElement();
     firstButton.dataset.calendlyUrl = 'https://booking.example.test/one';
     const secondButton = new FakeElement();
-    secondButton.dataset.calendlyUrl = 'https://booking.example.test/two';
+    const nextUrl = 'https://booking.example.test/two';
+    secondButton.dataset.calendlyUrl = nextUrl;
 
     const doc = new FakeDocument();
     doc.readyState = 'loading';
     doc.setButtons([firstButton]);
 
+    const capture = vi.fn();
+    const initPopupWidget = vi.fn();
     const runtime = {
-      capture: vi.fn(),
+      capture,
       isConsentAccepted: () => false,
       loadCalendly: vi.fn(),
-      calendlyWindow: {} as never,
+      calendlyWindow: { Calendly: { initPopupWidget } } as never,
     };
 
     registerCalendlyButtons(doc as never, runtime);
@@ -177,7 +180,13 @@ describe('calendly client module', () => {
 
     doc.setButtons([secondButton]);
     doc.dispatchEvent(new Event('astro:page-load'));
-    expect(secondButton.dataset.bound).toBe('true');
+    doc.dispatchEvent(new Event('astro:page-load'));
+    const click = new Event('click', { cancelable: true });
+    secondButton.dispatchEvent(click);
+
+    expect(initPopupWidget).toHaveBeenCalledExactlyOnceWith({ url: nextUrl });
+    expect(click.defaultPrevented).toBe(true);
+    expect(capture).not.toHaveBeenCalled();
   });
 });
 
