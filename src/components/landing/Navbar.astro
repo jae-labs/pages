@@ -148,7 +148,6 @@ const mobileItems = menuItems;
 {/* Fullscreen Mobile Menu - Optimized Centering & Spacing */}
 <div
   id="nav-menu"
-  inert
   role="dialog"
   aria-label="Mobile Navigation"
   class="2xl:hidden fixed inset-0 bg-black z-[400] translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] overflow-y-auto"
@@ -206,31 +205,51 @@ const mobileItems = menuItems;
     if (toggle.dataset.bound === 'true') return;
     toggle.dataset.bound = 'true';
 
-    const setMenuOpen = (isOpen: boolean) => {
-      toggle.classList.toggle('open', isOpen);
+    const toggleMenu = () => {
+      const isOpen = toggle.classList.toggle('open');
       nav.classList.toggle('menu-open', isOpen);
-      toggle.setAttribute('aria-expanded', String(isOpen));
-      menu.inert = !isOpen;
-      menu.classList.toggle('translate-x-full', !isOpen);
-      document.body.classList.toggle('overflow-hidden', isOpen);
-      nav.classList.toggle('bg-black', isOpen);
-      nav.classList.toggle('bg-black/80', !isOpen);
+      toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      menu.classList.toggle('translate-x-full');
+      document.body.classList.toggle('overflow-hidden');
 
       const chatWidget = document.getElementById('lui-z-chat');
-      chatWidget?.classList.toggle('hidden', isOpen);
+      if (chatWidget) {
+        chatWidget.classList.toggle('hidden', isOpen);
+      }
+
+      if (isOpen) {
+        nav.classList.remove('bg-black/80');
+        nav.classList.add('bg-black');
+      } else {
+        nav.classList.remove('bg-black');
+        nav.classList.add('bg-black/80');
+      }
     };
 
-    toggle.addEventListener('click', () => setMenuOpen(menu.inert));
+    const closeMenu = () => {
+      toggle.classList.remove('open');
+      nav.classList.remove('menu-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      menu.classList.add('translate-x-full');
+      document.body.classList.remove('overflow-hidden');
+      nav.classList.remove('bg-black');
+      nav.classList.add('bg-black/80');
+
+      const chatWidget = document.getElementById('lui-z-chat');
+      if (chatWidget) {
+        chatWidget.classList.remove('hidden');
+      }
+    };
+
+    toggle.addEventListener('click', toggleMenu);
 
     links.forEach(link => {
-      link.addEventListener('click', () => setMenuOpen(false));
+      link.addEventListener('click', closeMenu);
     });
 
     const handleKeydown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !menu.inert) {
-        const restoreFocus = menu.contains(document.activeElement);
-        setMenuOpen(false);
-        if (restoreFocus) toggle.focus();
+      if (e.key === 'Escape') {
+        closeMenu();
         return;
       }
 

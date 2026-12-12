@@ -35,18 +35,8 @@ const loadPostHogClient = () => {
   return posthogClientPromise;
 };
 
-// An explicit decline that could not be persisted still wins in this document.
-const unpersistedDeclines = new WeakSet<Pick<Storage, 'getItem'>>();
-
-export const rememberUnpersistedDecline = (storage: Pick<Storage, 'getItem'>) => {
-  unpersistedDeclines.add(storage);
-};
-
-export const readCookieConsent = (storage: Pick<Storage, 'getItem'> = localStorage) =>
-  unpersistedDeclines.has(storage) ? REJECTED : storage.getItem(COOKIE_CONSENT_KEY);
-
 export const isConsentAccepted = (storage: Pick<Storage, 'getItem'> = localStorage) =>
-  readCookieConsent(storage) === ACCEPTED;
+  storage.getItem(COOKIE_CONSENT_KEY) === ACCEPTED;
 
 export const loadAnalytics = (
   doc: Pick<Document, 'createElement' | 'head' | 'title'> = document,

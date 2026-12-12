@@ -37,7 +37,6 @@ interface ChatElementBase extends EventTarget {
 
 interface ChatButtonLike extends ChatElementBase {
   disabled: boolean;
-  focus: (options?: FocusOptions) => void;
   setAttribute: (name: string, value: string) => void;
   querySelector: (selector: string) => { classList: Pick<ChatClassListLike, 'add' | 'remove' | 'toggle'> } | null;
 }
@@ -609,7 +608,7 @@ export const initChatBot = (
     const panelEl = panel as unknown as HTMLElement;
     if (!panelEl || panelEl.classList.contains('hidden')) return;
 
-    if (runtime.getInnerWidth() < 640 && window.visualViewport) {
+    if (window.innerWidth < 640 && window.visualViewport) {
       const vv = window.visualViewport;
       if (panelEl.style) {
         panelEl.style.height = `${vv.height}px`;
@@ -632,6 +631,12 @@ export const initChatBot = (
     const panelEl = panel as unknown as HTMLElement;
     panelEl.classList.toggle('hidden', !open);
 
+    if (runtime.getInnerWidth() < 640) {
+      doc.body.classList.toggle('overflow-hidden', open);
+    } else {
+      doc.body.classList.remove('overflow-hidden');
+    }
+
     toggle.setAttribute('aria-expanded', String(open));
 
     if (open) {
@@ -648,7 +653,6 @@ export const initChatBot = (
         panelEl.style.height = '';
         panelEl.style.top = '';
       }
-      toggle.focus({ preventScroll: true });
     }
   };
 
@@ -694,8 +698,7 @@ export const initChatBot = (
 
   input.addEventListener('keydown', (event: Event) => {
     const ke = event as KeyboardEvent;
-    // Legacy IME event ordering can clear isComposing before the final Enter.
-    if (ke.key !== 'Enter' || ke.shiftKey || ke.isComposing || ke.keyCode === 229) return;
+    if (ke.key !== 'Enter' || ke.shiftKey) return;
     ke.preventDefault();
     if (isTurnstileVerified) form.requestSubmit();
   });

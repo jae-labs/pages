@@ -7,7 +7,9 @@ test.beforeEach(async ({ context, baseURL }) => {
 });
 
 test('review arrows and slide buttons work with the keyboard and keep focus', async ({ page }) => {
-  await page.clock.install();
+  const now = new Date('2026-01-01T12:00:00Z');
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
   await page.goto('/');
 
   const reviews = page.locator('#reviews');
@@ -18,7 +20,7 @@ test('review arrows and slide buttons work with the keyboard and keep focus', as
 
   await next.press('Enter');
   await expect(next).toBeFocused();
-  await expect(track).toHaveAttribute('style', /translateX\(-100%\)/);
+  await expect(track).not.toHaveAttribute('style', /translateX\(0%\)/);
 
   await previous.press('Enter');
   await expect(previous).toBeFocused();

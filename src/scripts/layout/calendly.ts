@@ -96,12 +96,12 @@ export const bindCalendlyButtons = (
       const url = link.dataset.calendlyUrl;
       if (!url) return;
 
-      try {
-        if (runtime.isConsentAccepted()) {
+      if (runtime.isConsentAccepted()) {
+        try {
           runtime.capture('calendly_booking_clicked', { url });
+        } catch {
+          // Ignore analytics capture failures silently
         }
-      } catch {
-        // Unavailable consent storage or analytics must not interrupt booking.
       }
 
       if (typeof MouseEvent !== 'undefined' && event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
