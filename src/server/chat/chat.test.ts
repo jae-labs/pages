@@ -12,6 +12,7 @@ import {
   verifyTurnstileToken
 } from './chat';
 import { faqs } from '../../config/portfolio';
+import { onRequest } from '../../../functions/api/chat';
 
 const jsonRequest = (body: unknown, headers: HeadersInit = {}) =>
   new Request('https://example.test/api/chat', {
@@ -207,6 +208,36 @@ describe('chat API handler', () => {
     expect(response.status).toBe(503);
     expect(warn).toHaveBeenCalledWith('chat_rate_limit_storage_failed');
     expect(fetchUpstream).not.toHaveBeenCalled();
+  });
+
+  test('serves a fresh reply after a transient upstream failure at the Pages endpoint', async () => {
+    using warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchUpstream = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new Error('Synthetic upstream connection dropped'))
+      .mockResolvedValueOnce(Response.json({
+        choices: [{ message: { content: 'The service is back.' } }]
+      }));
+    const env = { NVN_LLM_TOKEN: 'synthetic-token', RATE_LIMIT_KV: createKv() };
+    vi.stubGlobal('fetch', fetchUpstream);
+
+    try {
+      const first = await onRequest({ request: jsonRequest({ message: 'What does the demo do?' }), env });
+      expect(first.status).toBe(502);
+      expect(first.headers.get('cache-control')).toBe('no-store');
+      await expect(first.json()).resolves.toEqual({ error: 'The clone is temporarily unavailable.' });
+      expect(warn).toHaveBeenCalledOnce();
+
+      const retry = await onRequest({ request: jsonRequest({ message: 'What does the demo do?' }), env });
+      expect(retry.status).toBe(200);
+      expect(retry.headers.get('cache-control')).toBe('no-store');
+      await expect(retry.json()).resolves.toEqual({
+        reply: 'The service is back.',
+        remaining: RATE_LIMIT_MAX_REQUESTS - 2
+      });
+      expect(fetchUpstream).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test('maps upstream API failures to a safe gateway error', async () => {
