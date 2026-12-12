@@ -1282,6 +1282,36 @@ describe('cooldown and response edge cases', () => {
     }
   });
 
+  test('shows an ordinary request error and accepts a corrected question', async () => {
+    const { doc, form, input, log, submit, toggle } = makeChatElements();
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ allowed: true, retryAfter: 0 }))
+      .mockResolvedValueOnce(Response.json({ error: 'Please ask one question at a time.' }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ reply: 'Here is the requested answer.' }));
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+
+    input.value = 'What is the schedule and location?';
+    form.requestSubmit();
+    await vi.waitFor(() => {
+      expect((log.appendedChildren.at(-1) as FakeElement).innerHTML).toContain('Please ask one question at a time.');
+      expect(submit.disabled).toBe(false);
+    });
+
+    input.value = 'What is the schedule?';
+    form.requestSubmit();
+    await vi.waitFor(() => {
+      expect((log.appendedChildren.at(-1) as FakeElement).innerHTML).toContain('Here is the requested answer.');
+      expect(submit.disabled).toBe(false);
+    });
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenNthCalledWith(3, '/api/chat', expect.objectContaining({
+      method: 'POST',
+      body: expect.stringContaining('"message":"What is the schedule?"'),
+    }));
+  });
+
   test('uses a friendly fallback when a failed response has no message', async () => {
     const { doc, form, input, log, submit, toggle } = makeChatElements();
     const fetch = vi.fn()
