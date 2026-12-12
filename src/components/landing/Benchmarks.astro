@@ -49,17 +49,17 @@ import { benchmarks } from '../../config/portfolio';
                 <td class="p-4 px-2 text-center font-mono">
                   <div class="inline-flex items-center justify-center gap-3">
                     <span class={m.primary ? 'text-neon-yellow' : 'text-white'}>
-                      <span data-benchmark-score>0.0</span>%
+                      {m.reasoningAvg.toFixed(1)}%
                     </span>
-                    <div class="w-12 sm:w-16 bg-white/10 h-1.5 rounded-full overflow-hidden">
+                    <div aria-hidden="true" class="w-12 sm:w-16 bg-white/10 h-1.5 rounded-full overflow-hidden">
                       <div 
                         data-benchmark-bar 
-                        class={`h-full origin-left transition-all duration-300 ease-out ${
+                        class={`h-full origin-left motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-out ${
                           m.primary 
                             ? 'bg-neon-yellow shadow-[0_0_8px_#f3eb2c]' 
                             : 'bg-[#888]'
                         }`}
-                        style="width: 0%;"
+                        style={`width: ${m.reasoningAvg}%;`}
                       ></div>
                     </div>
                   </div>
@@ -108,93 +108,70 @@ import { benchmarks } from '../../config/portfolio';
     const benchmarkSection = document.getElementById('benchmarks');
     if (!benchmarkSection) return;
 
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const benchmarkRows = Array.from(
       benchmarkSection.querySelectorAll('[data-benchmark-row]')
     );
 
-    const setBenchmarkValue = (row: Element, value: number) => {
+    const setBenchmarkBarWidth = (row: Element, value: number) => {
       const bar = row.querySelector('[data-benchmark-bar]');
-      const score = row.querySelector('[data-benchmark-score]');
-      const safeValue = Math.max(0, Math.min(100, value));
-
       if (bar instanceof HTMLElement) {
-        bar.style.width = `${safeValue}%`;
-      }
-
-      if (score instanceof HTMLElement) {
-        score.textContent = safeValue.toFixed(1);
+        bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
       }
     };
 
-    const setFinalBenchmarkValues = () => {
-      benchmarkRows.forEach((row) => {
+    const rect = benchmarkSection.getBoundingClientRect();
+    const isSectionVisible = rect.top < window.innerHeight * 0.9 && rect.bottom > window.innerHeight * 0.1;
+    if (!isSectionVisible && !('IntersectionObserver' in window)) return;
+
+    benchmarkRows.forEach((row) => setBenchmarkBarWidth(row, 0));
+
+    let hasAnimated = false;
+    let observer: IntersectionObserver | undefined;
+    const animateBenchmarks = () => {
+      if (hasAnimated) return;
+      hasAnimated = true;
+
+      benchmarkRows.forEach((row, index) => {
         const target = Number.parseFloat(row.getAttribute('data-target') ?? '0');
-        setBenchmarkValue(row, target);
+        const duration = 900 + Math.min(target * 4, 400);
+        const delay = index * 55;
+
+        window.setTimeout(() => {
+          const start = performance.now();
+
+          const step = (now: number) => {
+            const progress = Math.min((now - start) / duration, 1);
+            const easedProgress = 1 - Math.pow(1 - progress, 3);
+            setBenchmarkBarWidth(row, target * easedProgress);
+
+            if (progress < 1) window.requestAnimationFrame(step);
+          };
+
+          window.requestAnimationFrame(step);
+        }, delay);
       });
+
+      observer?.disconnect();
     };
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setFinalBenchmarkValues();
+    if (isSectionVisible) {
+      animateBenchmarks();
     } else {
-      benchmarkRows.forEach((row) => setBenchmarkValue(row, 0));
-
-      let hasAnimated = false;
-      let observer: IntersectionObserver | undefined;
-      const isSectionVisible = () => {
-        const rect = benchmarkSection.getBoundingClientRect();
-        return rect.top < window.innerHeight * 0.9 && rect.bottom > window.innerHeight * 0.1;
-      };
-
-      const animateBenchmarks = () => {
-        if (hasAnimated) return;
-        hasAnimated = true;
-
-        benchmarkRows.forEach((row, index) => {
-          const target = Number.parseFloat(row.getAttribute('data-target') ?? '0');
-          const duration = 900 + Math.min(target * 4, 400);
-          const delay = index * 55;
-
-          window.setTimeout(() => {
-            const start = performance.now();
-
-            const step = (now: number) => {
-              const progress = Math.min((now - start) / duration, 1);
-              const easedProgress = 1 - Math.pow(1 - progress, 3);
-              setBenchmarkValue(row, target * easedProgress);
-
-              if (progress < 1) {
-                window.requestAnimationFrame(step);
-              } else {
-                setBenchmarkValue(row, target);
-              }
-            };
-
-            window.requestAnimationFrame(step);
-          }, delay);
-        });
-
-        observer?.disconnect();
-      };
-
-      if (isSectionVisible()) {
-        animateBenchmarks();
-      } else if (!('IntersectionObserver' in window)) {
-        setFinalBenchmarkValues();
-      } else {
-        observer = new IntersectionObserver(
-          (entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-              animateBenchmarks();
-            }
-          },
-          {
-            threshold: 0.05,
-            rootMargin: '0px 0px -5% 0px'
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            animateBenchmarks();
           }
-        );
+        },
+        {
+          threshold: 0.05,
+          rootMargin: '0px 0px -5% 0px'
+        }
+      );
 
-        observer.observe(benchmarkSection);
-      }
+      observer.observe(benchmarkSection);
     }
   };
 
