@@ -49,3 +49,25 @@ test('declining optional cookies keeps the notice dismissed after reload', async
   await expect(decline).toBeHidden();
   await expect(accept).toBeHidden();
 });
+
+test('accepting optional cookies keeps the notice dismissed after navigating and reloading', async ({ page }) => {
+  await page.goto('/');
+
+  const accept = page.getByRole('button', { name: 'Accept', exact: true });
+  const decline = page.getByRole('button', { name: 'Decline', exact: true });
+  await expect(accept).toBeVisible();
+  await accept.press('Enter');
+  await expect(accept).toBeHidden();
+  await expect(decline).toBeHidden();
+
+  await page.getByRole('link', { name: 'Network Tools', exact: true }).click();
+  await expect(page).toHaveURL(/\/tools\/?$/);
+  await expect(page.getByRole('main').getByTitle(/Network Tools$/)).toBeVisible();
+  await expect(accept).toBeHidden();
+  await expect(decline).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(accept).toBeHidden();
+  await expect(decline).toBeHidden();
+});
