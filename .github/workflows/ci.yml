@@ -29,6 +29,7 @@ jobs:
       contents: read
     with:
       package-manager: pnpm
+      webkit-smoke: true
 
   ci-gate:
     name: CI Gate
