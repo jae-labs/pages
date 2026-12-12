@@ -204,6 +204,8 @@ import agentImg from '../../assets/agent.png';
 
   @media (prefers-reduced-motion: reduce) {
     #subagents :global(*) { animation: none; }
+    #subagents .glitch::before,
+    #subagents .glitch::after { content: none; }
     .animate-failover-luiz { color: #f3eb2c; }
     .animate-project-progress { width: 100%; }
     #subagents .failover-console { height: auto; overflow: visible; }
