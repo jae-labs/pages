@@ -1017,6 +1017,42 @@ describe('chat submission and verification recovery', () => {
     expect(capture).toHaveBeenCalledWith('chatbot_error_encountered', { error: 'request_failed' });
   });
 
+  test.each([
+    { order: 'composing event', isComposing: true, keyCode: 13 },
+    { order: 'legacy composition end before Enter', isComposing: false, keyCode: 229 },
+  ])('does not send a chat draft on $order', async ({ isComposing, keyCode }) => {
+    const { doc, toggle, input, submit, log } = makeChatElements();
+    const fetch = vi.fn<ChatBotRuntime['fetch']>()
+      .mockResolvedValueOnce(available())
+      .mockResolvedValueOnce(Response.json({ reply: 'Example answer' }));
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
+    toggle.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+
+    input.value = '編集中';
+    const candidateEnter = Object.assign(new Event('keydown', { cancelable: true }), {
+      key: 'Enter', shiftKey: false, isComposing, keyCode,
+    });
+    input.dispatchEvent(candidateEnter);
+
+    expect(candidateEnter.defaultPrevented).toBe(false);
+    expect(input.value).toBe('編集中');
+    expect(fetch).toHaveBeenCalledOnce();
+
+    input.value = '確定した質問';
+    const submitEnter = Object.assign(new Event('keydown', { cancelable: true }), {
+      key: 'Enter', shiftKey: false, isComposing: false, keyCode: 13,
+    });
+    input.dispatchEvent(submitEnter);
+
+    expect(submitEnter.defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(log.appendedChildren).toHaveLength(2));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
+      message: '確定した質問',
+    });
+  });
+
   test('submits the clicked suggestion once and removes the suggestion tray', async () => {
     const { doc, toggle, log, submit } = makeChatElements();
     const tray = new FakeElement();
