@@ -802,6 +802,15 @@ describe('chat panel visual viewport', () => {
       viewport.dispatchEvent(new Event('resize'));
       close.dispatchEvent(new Event('click'));
       expect(style).toEqual({ height: '', top: '' });
+
+      viewport.height = 310;
+      viewport.offsetTop = 42;
+      viewport.dispatchEvent(new Event('resize'));
+      viewport.dispatchEvent(new Event('scroll'));
+      expect(panel.classList.contains('hidden')).toBe(true);
+      expect(toggle).toHaveProperty('aria-expanded', 'false');
+      expect(doc.body.classList.contains('overflow-hidden')).toBe(false);
+      expect(style).toEqual({ height: '', top: '' });
       browser.__cleanupChatbotVisualViewport();
     } finally {
       vi.unstubAllGlobals();
