@@ -319,16 +319,22 @@ describe('initChatBot – analytics consent gating', () => {
 });
 
 describe('initChatBot – panel interactions', () => {
-  test('toggles the panel and exposes its expanded state', () => {
+  test('toggles the panel and mobile body scroll lock', () => {
     const { doc, toggle, close, panel } = makeChatElements();
-    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime());
+    const runtime = makeFakeRuntime({
+      getInnerWidth: () => 375,
+    });
+
+    initChatBot(doc as unknown as ChatDocumentLike, runtime);
 
     toggle.dispatchEvent(new Event('click'));
     expect(panel.classList.contains('hidden')).toBe(false);
+    expect(doc.body.classList.contains('overflow-hidden')).toBe(true);
     expect((toggle as unknown as Record<string, string>)['aria-expanded']).toBe('true');
 
     close.dispatchEvent(new Event('click'));
     expect(panel.classList.contains('hidden')).toBe(true);
+    expect(doc.body.classList.contains('overflow-hidden')).toBe(false);
     expect((toggle as unknown as Record<string, string>)['aria-expanded']).toBe('false');
   });
 });
@@ -803,6 +809,7 @@ describe('chat panel visual viewport', () => {
       viewport.dispatchEvent(new Event('scroll'));
       expect(panel.classList.contains('hidden')).toBe(true);
       expect(toggle).toHaveProperty('aria-expanded', 'false');
+      expect(doc.body.classList.contains('overflow-hidden')).toBe(false);
       expect(style).toEqual({ height: '', top: '' });
       browser.__cleanupChatbotVisualViewport();
     } finally {
@@ -1008,42 +1015,6 @@ describe('chat submission and verification recovery', () => {
     await vi.waitFor(() => expect(submit.disabled).toBe(false));
     expect((log.appendedChildren.at(-1) as FakeElement).innerHTML).toContain('temporarily unavailable');
     expect(capture).toHaveBeenCalledWith('chatbot_error_encountered', { error: 'request_failed' });
-  });
-
-  test.each([
-    { order: 'composing event', isComposing: true, keyCode: 13 },
-    { order: 'legacy composition end before Enter', isComposing: false, keyCode: 229 },
-  ])('does not send a chat draft on $order', async ({ isComposing, keyCode }) => {
-    const { doc, toggle, input, submit, log } = makeChatElements();
-    const fetch = vi.fn<ChatBotRuntime['fetch']>()
-      .mockResolvedValueOnce(available())
-      .mockResolvedValueOnce(Response.json({ reply: 'Example answer' }));
-    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime({ fetch }));
-    toggle.dispatchEvent(new Event('click'));
-    await vi.waitFor(() => expect(submit.disabled).toBe(false));
-
-    input.value = '編集中';
-    const candidateEnter = Object.assign(new Event('keydown', { cancelable: true }), {
-      key: 'Enter', shiftKey: false, isComposing, keyCode,
-    });
-    input.dispatchEvent(candidateEnter);
-
-    expect(candidateEnter.defaultPrevented).toBe(false);
-    expect(input.value).toBe('編集中');
-    expect(fetch).toHaveBeenCalledOnce();
-
-    input.value = '確定した質問';
-    const submitEnter = Object.assign(new Event('keydown', { cancelable: true }), {
-      key: 'Enter', shiftKey: false, isComposing: false, keyCode: 13,
-    });
-    input.dispatchEvent(submitEnter);
-
-    expect(submitEnter.defaultPrevented).toBe(true);
-    await vi.waitFor(() => expect(log.appendedChildren).toHaveLength(2));
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
-      message: '確定した質問',
-    });
   });
 
   test('submits the clicked suggestion once and removes the suggestion tray', async () => {

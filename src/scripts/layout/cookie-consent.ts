@@ -1,7 +1,4 @@
-import {
-  ACCEPTED, COOKIE_CONSENT_KEY, REJECTED, loadAnalytics, loadPostHog,
-  readCookieConsent, rememberUnpersistedDecline,
-} from './analytics';
+import { ACCEPTED, COOKIE_CONSENT_KEY, REJECTED, loadAnalytics, loadPostHog } from './analytics';
 
 interface CookieBannerClassListLike {
   add: (...tokens: string[]) => void;
@@ -55,7 +52,7 @@ export const initCookieBanner = (
 
   if (!isCookieBannerElement(banner) || !isCookieButtonElement(acceptBtn) || !isCookieButtonElement(declineBtn)) return;
 
-  const consent = readCookieConsent(storage);
+  const consent = storage.getItem(COOKIE_CONSENT_KEY);
   if (consent === ACCEPTED) {
     acceptConsent();
     banner.classList.add('hidden');
@@ -80,11 +77,7 @@ export const initCookieBanner = (
 
   if (declineBtn.dataset.bound !== 'true') {
     declineBtn.addEventListener('click', () => {
-      try {
-        storage.setItem(COOKIE_CONSENT_KEY, REJECTED);
-      } catch {
-        rememberUnpersistedDecline(storage);
-      }
+      storage.setItem(COOKIE_CONSENT_KEY, REJECTED);
       banner.classList.add('hidden');
     });
     declineBtn.dataset.bound = 'true';

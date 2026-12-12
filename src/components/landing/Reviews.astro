@@ -3,19 +3,19 @@ import { MessageSquareQuote, ChevronLeft, ChevronRight } from '@lucide/astro';
 import { reviews } from '../../config/portfolio';
 ---
 
-<section id="reviews" aria-labelledby="reviews-heading" aria-roledescription="carousel" class="py-12 px-6 relative bg-black border-y border-white/5 overflow-hidden">
+<section id="reviews" class="py-12 px-6 relative bg-black border-y border-white/5 overflow-hidden">
   <div class="max-w-4xl xl:max-w-6xl 2xl:max-w-7xl mx-auto relative z-10">
     <div class="mb-16 relative">
       <div class="absolute -left-4 top-1/2 -translate-y-1/2 w-1 h-12 bg-neon-yellow"></div>
-      <h2 id="reviews-heading" class="text-4xl md:text-7xl xl:text-7xl 2xl:text-8xl font-black text-white italic uppercase tracking-tighter glitch" data-text="REVIEWS">REVIEWS</h2>
+      <h2 class="text-4xl md:text-7xl xl:text-7xl 2xl:text-8xl font-black text-white italic uppercase tracking-tighter glitch" data-text="REVIEWS">REVIEWS</h2>
     </div>
 
     <div class="relative group">
       {/* Carousel Container */}
       <div class="overflow-hidden rounded-3xl border border-white/10 bg-[#050505]/40 backdrop-blur-sm relative">
-        <div id="review-track" aria-live="polite" class="flex transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]">
-          {reviews.map((r, index) => (
-            <div data-review-slide role="group" aria-roledescription="slide" aria-label={r.org} inert={index !== 0} aria-hidden={index !== 0} class="min-w-full p-8 md:p-12 flex flex-col relative min-h-[400px] md:min-h-[350px]">
+        <div id="review-track" class="flex transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]">
+          {reviews.map((r) => (
+            <div class="min-w-full p-8 md:p-12 flex flex-col relative min-h-[400px] md:min-h-[350px]">
               <div class="mb-6 text-neon-yellow">
                 <MessageSquareQuote size={48} stroke-width={1.5} />
               </div>
@@ -60,7 +60,6 @@ import { reviews } from '../../config/portfolio';
           <button 
             data-index={i} 
             aria-label={`Go to slide ${i + 1}`}
-            aria-current={i === 0 ? 'true' : undefined}
             class="review-dot w-8 h-1 rounded-full bg-white/10 hover:bg-white/20 transition-all overflow-hidden relative"
           >
             <div class="dot-progress absolute inset-y-0 left-0 bg-neon-cyan w-0"></div>
@@ -72,42 +71,100 @@ import { reviews } from '../../config/portfolio';
 </section>
 
 <script>
+  let currentIndex = 0;
+  type ReviewsWindow = Window & typeof globalThis & {
+    __cleanupReviewsAutoplay?: () => void;
+  };
+
+  let interval: ReturnType<typeof setInterval> | null = null;
+
   function initReviews() {
-    const section = document.getElementById('reviews');
-    const track = section?.querySelector<HTMLElement>('#review-track');
-    if (!section || !track || track.dataset.bound === 'true') return;
+    const track = document.getElementById('review-track');
+    if (!track) return;
 
-    const slides = track.querySelectorAll<HTMLElement>('[data-review-slide]');
-    const dots = section.querySelectorAll<HTMLButtonElement>('.review-dot');
-    if (slides.length === 0) return;
+    const slides = track.children;
+    const dots = document.querySelectorAll('.review-dot');
+    const totalSlides = slides.length;
+    if (totalSlides === 0) return;
 
-    let currentIndex = 0;
-    track.dataset.bound = 'true';
+    // Reset index
+    currentIndex = 0;
 
-    const updateCarousel = (index: number) => {
-      currentIndex = (index + slides.length) % slides.length;
-      track.style.transform = `translateX(${currentIndex * -100}%)`;
+    function updateCarousel(index: number) {
+      if (!track) return;
+      currentIndex = index;
+      if (currentIndex >= totalSlides) currentIndex = 0;
+      if (currentIndex < 0) currentIndex = totalSlides - 1;
 
-      slides.forEach((slide, i) => {
-        const active = i === currentIndex;
-        slide.inert = !active;
-        slide.setAttribute('aria-hidden', String(!active));
-      });
+      const offset = currentIndex * -100;
+      track.style.transform = `translateX(${offset}%)`;
+
+      // Update Dots
       dots.forEach((dot, i) => {
-        const active = i === currentIndex;
-        const progress = dot.querySelector<HTMLElement>('.dot-progress');
-        dot.classList.toggle('bg-white/20', active);
-        if (active) dot.setAttribute('aria-current', 'true');
-        else dot.removeAttribute('aria-current');
-        if (progress) progress.style.width = active ? '100%' : '0%';
+        const progress = dot.querySelector('.dot-progress') as HTMLElement;
+        if (i === currentIndex) {
+          dot.classList.add('bg-white/20');
+          if (progress) progress.style.width = '100%';
+        } else {
+          dot.classList.remove('bg-white/20');
+          if (progress) progress.style.width = '0%';
+        }
       });
-    };
+    }
 
-    section.querySelector('#next-review')?.addEventListener('click', () => updateCarousel(currentIndex + 1));
-    section.querySelector('#prev-review')?.addEventListener('click', () => updateCarousel(currentIndex - 1));
-    dots.forEach((dot, i) => dot.addEventListener('click', () => updateCarousel(i)));
+    function startAutoPlay() {
+      stopAutoPlay();
+      interval = setInterval(() => {
+        updateCarousel(currentIndex + 1);
+      }, 6000);
+    }
 
+    function stopAutoPlay() {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+    }
+
+    // Bind controls
+    const nextBtn = document.getElementById('next-review');
+    const prevBtn = document.getElementById('prev-review');
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        updateCarousel(currentIndex + 1);
+        startAutoPlay();
+      });
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        updateCarousel(currentIndex - 1);
+        startAutoPlay();
+      });
+    }
+
+    dots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const index = parseInt(dot.getAttribute('data-index') || '0', 10);
+        updateCarousel(index);
+        startAutoPlay();
+      });
+    });
+
+    // Make stopAutoPlay globally accessible for page cleanup
+    (window as ReviewsWindow).__cleanupReviewsAutoplay = stopAutoPlay;
+
+    // Initial load
     updateCarousel(0);
+    startAutoPlay();
+  }
+
+  function stopAutoPlay() {
+    if (interval) {
+      clearInterval(interval);
+      interval = null;
+    }
   }
 
   if (document.readyState !== 'loading') {
@@ -115,7 +172,18 @@ import { reviews } from '../../config/portfolio';
   } else {
     document.addEventListener('DOMContentLoaded', initReviews, { once: true });
   }
+
   document.addEventListener('astro:page-load', initReviews);
+
+  // Transition clean up to avoid memory leaks
+  document.addEventListener('astro:before-preparation', () => {
+    const reviewsWindow = window as ReviewsWindow;
+    if (typeof reviewsWindow.__cleanupReviewsAutoplay === 'function') {
+      reviewsWindow.__cleanupReviewsAutoplay();
+    } else {
+      stopAutoPlay();
+    }
+  });
 </script>
 
 <style>

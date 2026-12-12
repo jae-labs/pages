@@ -116,8 +116,8 @@ import agentImg from '../../assets/agent.png';
                 <div class="w-2 h-2 rounded-full bg-[#333]"></div>
                 <span class="text-[10px] font-fira text-[#999] uppercase tracking-widest font-bold">Console:</span>
              </div>
-             <div class="failover-console bg-black border border-white/10 rounded-xl p-4 font-fira text-[10px] overflow-hidden h-36 relative">
-                <div class="failover-console-fade absolute inset-0 bg-gradient-to-b from-transparent to-black/80 pointer-events-none z-10"></div>
+             <div class="bg-black border border-white/10 rounded-xl p-4 font-fira text-[10px] overflow-hidden h-36 relative">
+                <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black/80 pointer-events-none z-10"></div>
                 <div class="space-y-1 relative">
                    <p class="text-[#00ff00] uppercase animate-log-row-1">[OK] LUI.Z & NIKOLA COLLABORATING ON PROJECT NORTH STAR</p>
                    <p class="text-[#f3eb2c] uppercase animate-log-row-2">[LUI.Z] SYNCING_PROJECT_STATE...</p>
@@ -201,15 +201,4 @@ import agentImg from '../../assets/agent.png';
   .animate-failover-flow-left { animation: failover-flow-left 10s infinite; transform-origin: left; }
   .animate-failover-flow-right { animation: failover-flow-right 10s infinite; }
   .animate-project-progress { animation: project-progress 10s linear infinite; }
-
-  @media (prefers-reduced-motion: reduce) {
-    #subagents :global(*) { animation: none; }
-    #subagents .glitch::before,
-    #subagents .glitch::after { content: none; }
-    .animate-failover-luiz { color: #f3eb2c; }
-    .animate-project-progress { width: 100%; }
-    #subagents .failover-console { height: auto; overflow: visible; }
-    .failover-console-fade { display: none; }
-    .failover-console [class*="animate-log-row-"] { opacity: 1; }
-  }
 </style>

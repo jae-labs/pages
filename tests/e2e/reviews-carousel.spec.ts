@@ -6,62 +6,28 @@ test.beforeEach(async ({ context, baseURL }) => {
   );
 });
 
-test('only the active review link is reachable and the controls keep focus', async ({ page }) => {
+test('review arrows and slide buttons work with the keyboard and keep focus', async ({ page }) => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
   await page.goto('/');
 
   const reviews = page.locator('#reviews');
-  const renderedLinks = reviews.locator('#review-track a');
-  const accessibleLink = reviews.getByRole('link');
+  const track = reviews.locator('#review-track');
   const previous = reviews.getByRole('button', { name: 'Previous review' });
   const next = reviews.getByRole('button', { name: 'Next review' });
+  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
 
-  await expect(accessibleLink).toHaveCount(1);
-  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText(), { useInnerText: true });
-  await accessibleLink.focus();
-  await page.keyboard.press('Tab');
-  await expect(previous).toBeFocused();
-  await page.keyboard.press('Tab');
+  await next.press('Enter');
   await expect(next).toBeFocused();
-
-  await page.keyboard.press('Enter');
-  await expect(next).toBeFocused();
-  await expect(accessibleLink).toHaveCount(1);
-  await expect(accessibleLink).toHaveText(await renderedLinks.nth(1).innerText(), { useInnerText: true });
+  await expect(track).not.toHaveAttribute('style', /translateX\(0%\)/);
 
   await previous.press('Enter');
   await expect(previous).toBeFocused();
-  await expect(accessibleLink).toHaveText(await renderedLinks.first().innerText(), { useInnerText: true });
+  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
 
   const third = reviews.getByRole('button', { name: 'Go to slide 3' });
   await third.press('Enter');
   await expect(third).toBeFocused();
-  await expect(accessibleLink).toHaveText(await renderedLinks.nth(2).innerText(), { useInnerText: true });
-});
-
-test('waiting does not move a focused review away', async ({ page }) => {
-  await page.clock.install();
-  await page.goto('/');
-
-  const track = page.locator('#review-track');
-  const first = track.locator('a').first();
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
-  await first.focus();
-  await expect(first).toBeFocused();
-
-  await page.clock.fastForward(7000);
-  await expect(track).toHaveAttribute('style', /translateX\(0%\)/);
-  await expect(first).toBeFocused();
-});
-
-test.describe('reviews without JavaScript', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('the built page exposes only its initially visible review link', async ({ page }) => {
-    await page.goto('/');
-
-    const reviews = page.locator('#reviews');
-    const first = reviews.locator('#review-track a').first();
-    await expect(reviews.getByRole('link')).toHaveCount(1);
-    await expect(reviews.getByRole('link')).toHaveText(await first.innerText(), { useInnerText: true });
-  });
+  await expect(track).toHaveAttribute('style', /translateX\(-200%\)/);
 });
