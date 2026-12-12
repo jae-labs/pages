@@ -71,3 +71,23 @@ test('accepting optional cookies keeps the notice dismissed after navigating and
   await expect(accept).toBeHidden();
   await expect(decline).toBeHidden();
 });
+
+test('closing chat with the keyboard returns focus to the launcher', async ({ page }) => {
+  await page.goto('/');
+
+  const launcher = page.getByRole('button', { name: 'Open lui.z clone chat' });
+  const composer = page.getByRole('textbox', { name: 'Message', exact: true });
+  const close = page.getByRole('button', { name: 'Close lui.z clone chat' });
+
+  await launcher.press('Enter');
+  await expect(launcher).toHaveAttribute('aria-expanded', 'true');
+  await expect(composer).toBeFocused();
+
+  await close.press('Enter');
+  await expect(composer).toBeHidden();
+  await expect(launcher).toHaveAttribute('aria-expanded', 'false');
+  await expect(launcher).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(composer).toBeFocused();
+});
