@@ -188,6 +188,12 @@ import { Bot, LoaderCircle, MessageCircle, SquarePlus, Send, X, Mic, MicOff, Bra
   import '../../scripts/landing/chat-bot';
 </script>
 
+<style is:global>
+  @media (width < 40rem) {
+    body:has(#lui-z-chat:not(.hidden) #chat-panel:not(.hidden)) { overflow: hidden; }
+  }
+</style>
+
 <style>
   .chat-disclaimer-summary { display: block; list-style: none; }
   .chat-disclaimer-summary::-webkit-details-marker { display: none; }

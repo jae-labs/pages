@@ -609,7 +609,7 @@ export const initChatBot = (
     const panelEl = panel as unknown as HTMLElement;
     if (!panelEl || panelEl.classList.contains('hidden')) return;
 
-    if (window.innerWidth < 640 && window.visualViewport) {
+    if (runtime.getInnerWidth() < 640 && window.visualViewport) {
       const vv = window.visualViewport;
       if (panelEl.style) {
         panelEl.style.height = `${vv.height}px`;
@@ -631,12 +631,6 @@ export const initChatBot = (
   const setOpen = (open: boolean) => {
     const panelEl = panel as unknown as HTMLElement;
     panelEl.classList.toggle('hidden', !open);
-
-    if (runtime.getInnerWidth() < 640) {
-      doc.body.classList.toggle('overflow-hidden', open);
-    } else {
-      doc.body.classList.remove('overflow-hidden');
-    }
 
     toggle.setAttribute('aria-expanded', String(open));
 
