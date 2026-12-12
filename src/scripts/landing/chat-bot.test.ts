@@ -319,22 +319,16 @@ describe('initChatBot – analytics consent gating', () => {
 });
 
 describe('initChatBot – panel interactions', () => {
-  test('toggles the panel and mobile body scroll lock', () => {
+  test('toggles the panel and exposes its expanded state', () => {
     const { doc, toggle, close, panel } = makeChatElements();
-    const runtime = makeFakeRuntime({
-      getInnerWidth: () => 375,
-    });
-
-    initChatBot(doc as unknown as ChatDocumentLike, runtime);
+    initChatBot(doc as unknown as ChatDocumentLike, makeFakeRuntime());
 
     toggle.dispatchEvent(new Event('click'));
     expect(panel.classList.contains('hidden')).toBe(false);
-    expect(doc.body.classList.contains('overflow-hidden')).toBe(true);
     expect((toggle as unknown as Record<string, string>)['aria-expanded']).toBe('true');
 
     close.dispatchEvent(new Event('click'));
     expect(panel.classList.contains('hidden')).toBe(true);
-    expect(doc.body.classList.contains('overflow-hidden')).toBe(false);
     expect((toggle as unknown as Record<string, string>)['aria-expanded']).toBe('false');
   });
 });
@@ -809,7 +803,6 @@ describe('chat panel visual viewport', () => {
       viewport.dispatchEvent(new Event('scroll'));
       expect(panel.classList.contains('hidden')).toBe(true);
       expect(toggle).toHaveProperty('aria-expanded', 'false');
-      expect(doc.body.classList.contains('overflow-hidden')).toBe(false);
       expect(style).toEqual({ height: '', top: '' });
       browser.__cleanupChatbotVisualViewport();
     } finally {

@@ -132,6 +132,37 @@ test('closing chat with the keyboard returns focus to the launcher', { tag: '@ke
   await expect(composer).toBeFocused();
 });
 
+test('an open chat locks scrolling only on mobile and preserves other scroll locks', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const body = page.locator('body');
+  const launcher = page.getByRole('button', { name: 'Open lui.z clone chat' });
+  const close = page.getByRole('button', { name: 'Close lui.z clone chat' });
+  await expect(body).toHaveCSS('overflow-y', 'auto');
+
+  await launcher.press('Enter');
+  await expect(close).toBeVisible();
+  await expect(body).toHaveCSS('overflow-y', 'hidden');
+
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(close).toBeVisible();
+  await expect(body).toHaveCSS('overflow-y', 'auto');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(close).toBeVisible();
+  await expect(body).toHaveCSS('overflow-y', 'hidden');
+
+  // Model the independent body class used by the navigation drawer.
+  await body.evaluate((element) => element.classList.add('overflow-hidden'));
+  await close.press('Enter');
+  await expect(close).toBeHidden();
+  await expect(body).toHaveCSS('overflow-y', 'hidden');
+
+  await body.evaluate((element) => element.classList.remove('overflow-hidden'));
+  await expect(body).toHaveCSS('overflow-y', 'auto');
+});
+
 test.describe('benchmark scores without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
