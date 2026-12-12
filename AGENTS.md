@@ -45,7 +45,6 @@
 
 - Do not casually change SEO metadata, canonical behavior, crawler files, external links, or satirical framing.
 - Do not add secrets, private profile data, or employer-confidential information.
-- Do not downgrade tests, bypass checks, or remove coverage to make changes pass.
 
 ## Testing
 
