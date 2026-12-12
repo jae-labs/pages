@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { registerCookieBanner, initCookieBanner } from './cookie-consent';
-import { loadAnalytics, loadPostHog } from './analytics';
+import { isConsentAccepted, loadAnalytics, loadPostHog } from './analytics';
 
 vi.mock('./analytics', async (importOriginal) => ({
   ...await importOriginal<typeof import('./analytics')>(),
@@ -81,6 +81,34 @@ describe('cookie consent client module', () => {
     expect(rejectedStorage.getItem('cookie-consent')).toBe('rejected');
     expect(acceptConsent).toHaveBeenCalledTimes(1);
     expect(rejectedDoc.banner.classList.has('hidden')).toBe(true);
+  });
+
+  test('keeps an unwritable decline for this document without enabling analytics', () => {
+    const doc = new FakeDocument();
+    const storage = new FakeStorage();
+    const acceptConsent = vi.fn();
+    const write = vi.spyOn(storage, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('Storage is full', 'QuotaExceededError');
+    });
+
+    registerCookieBanner(doc, storage, acceptConsent);
+    expect(doc.banner.classList.has('hidden')).toBe(false);
+    doc.decline.dispatchEvent(new Event('click'));
+    expect(doc.banner.classList.has('hidden')).toBe(true);
+    expect(write).toHaveBeenCalledExactlyOnceWith('cookie-consent', 'rejected');
+    expect(storage.getItem('cookie-consent')).toBeNull();
+
+    // Simulate another tab writing consent before Astro mounts a new banner.
+    storage.setItem('cookie-consent', 'accepted');
+    doc.banner = new FakeElement();
+    doc.banner.classList.remove('hidden');
+    doc.accept = new FakeElement();
+    doc.decline = new FakeElement();
+    doc.dispatchEvent(new Event('astro:page-load'));
+
+    expect(doc.banner.classList.has('hidden')).toBe(true);
+    expect(acceptConsent).not.toHaveBeenCalled();
+    expect(isConsentAccepted(storage)).toBe(false);
   });
 
   test('hydrates immediately for accepted consent and hides for rejected consent', () => {

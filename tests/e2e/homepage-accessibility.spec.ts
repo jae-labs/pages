@@ -52,6 +52,32 @@ test('declining optional cookies keeps the notice dismissed after reload', async
   await expect(accept).toBeHidden();
 });
 
+test('a failed consent write does not prevent declining or enable tracking on Astro page-load', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'cookie-consent' && value === 'rejected') {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    };
+  });
+
+  await page.goto('/');
+  const decline = page.getByRole('button', { name: 'Decline', exact: true });
+  await expect(decline).toBeVisible();
+  await decline.press('Enter');
+  await expect(decline).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('cookie-consent'))).toBeNull();
+
+  await page.evaluate(() => {
+    localStorage.setItem('cookie-consent', 'accepted');
+    document.dispatchEvent(new Event('astro:page-load'));
+  });
+  await expect(decline).toBeHidden();
+  await expect(page.locator('script[src*="googletagmanager.com"]')).toHaveCount(0);
+});
+
 test('accepting optional cookies keeps the notice dismissed after navigating and reloading', async ({ page }) => {
   await page.goto('/');
 
