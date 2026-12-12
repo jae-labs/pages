@@ -52,6 +52,7 @@ Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blo
 
 - Run `make ci` (or `pnpm check`) for lint, type checking, unit tests, and the static build.
 - Run `pnpm run test:browser` to build and preview the site for Chromium accessibility and consent tests.
+- Run `pnpm run test:coverage` for line and branch coverage of TypeScript and JavaScript in `src/` and `functions/`. Astro templates and static discovery files use composition checks and built-site browser tests; they are outside the measured source scope.
 
 ## Engineering Principles & Org Standards
 
