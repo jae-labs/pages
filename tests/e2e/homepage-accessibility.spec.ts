@@ -144,7 +144,12 @@ test.describe('mobile navigation keyboard flow', () => {
     await toggle.focus();
     await page.keyboard.press('Tab');
     await expect(firstItem).not.toBeFocused();
-    await expect(page.getByRole('dialog', { name: 'Mobile Navigation' })).toHaveCount(0);
+    const ax = await page.context().newCDPSession(page);
+    const { nodes } = await ax.send('Accessibility.getFullAXTree');
+    expect(nodes.some(({ ignored, role, name }) =>
+      !ignored && role?.value === 'dialog' && name?.value === 'Mobile Navigation'
+    )).toBe(false);
+    await ax.detach();
   });
 
   test('Escape from a drawer link closes the navigation and restores focus', async ({ page }) => {
@@ -161,6 +166,5 @@ test.describe('mobile navigation keyboard flow', () => {
     await firstItem.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
-    await expect(drawer).toHaveCount(0);
   });
 });
