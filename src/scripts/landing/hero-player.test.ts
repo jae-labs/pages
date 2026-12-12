@@ -247,6 +247,35 @@ describe('hero player deferred playback', () => {
     expect(trigger.getAttribute('aria-busy')).toBeUndefined();
   });
 
+  test('restores the poster after playback is rejected and allows a retry', async () => {
+    const trigger = new FakeElement();
+    const play = vi.fn()
+      .mockRejectedValueOnce(new Error('playback unavailable'))
+      .mockResolvedValueOnce(undefined);
+    const player = Object.assign(new FakeElement(), {
+      hasAttribute: (name: string) => name === 'data-can-play',
+      play,
+    });
+    bindHeroVideoTrigger(trigger, player, createRuntime());
+
+    const firstClick = new Event('click', { cancelable: true });
+    trigger.dispatchEvent(firstClick);
+    await vi.waitFor(() => {
+      expect(play).toHaveBeenCalledOnce();
+      expect(trigger.hidden).toBe(false);
+      expect(trigger.getAttribute('aria-busy')).toBeUndefined();
+    });
+    expect(firstClick.defaultPrevented).toBe(true);
+
+    const retryClick = new Event('click', { cancelable: true });
+    trigger.dispatchEvent(retryClick);
+    await vi.waitFor(() => {
+      expect(play).toHaveBeenCalledTimes(2);
+      expect(trigger.hidden).toBe(true);
+    });
+    expect(play).toHaveBeenLastCalledWith(retryClick);
+  });
+
   test('keeps the poster interactive after player registration fails', async () => {
     const trigger = new FakeElement();
     const player = new FakeElement();
