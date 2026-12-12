@@ -232,13 +232,23 @@ describe('hero player deferred playback', () => {
     const player = Object.assign(new FakeElement(), { hasAttribute: (name: string) => name === 'data-can-play' });
     const loadPlayer = vi.fn().mockResolvedValue(undefined);
     const play = vi.fn().mockResolvedValue(undefined);
-    const whenPlayerDefined = vi.fn(async () => { Object.assign(player, { play }); });
+    let finishRegistration: (() => void) | undefined;
+    const whenPlayerDefined = vi.fn(async () => {
+      await new Promise<void>((resolve) => { finishRegistration = resolve; });
+      Object.assign(player, { play });
+    });
     bindHeroVideoTrigger(trigger, player, createRuntime({ loadPlayer, whenPlayerDefined }));
 
     const click = new Event('click', { cancelable: true });
     trigger.dispatchEvent(click);
     trigger.dispatchEvent(new Event('click', { cancelable: true }));
 
+    await vi.waitFor(() => expect(whenPlayerDefined).toHaveBeenCalledOnce());
+    expect(trigger.getAttribute('aria-busy')).toBe('true');
+    expect(trigger.hidden).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+
+    finishRegistration?.();
     await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
     expect(click.defaultPrevented).toBe(true);
     expect(loadPlayer).toHaveBeenCalledOnce();
