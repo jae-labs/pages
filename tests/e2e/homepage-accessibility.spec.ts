@@ -207,3 +207,39 @@ for (const opener of ['search button', 'keyboard shortcut'] as const) {
     await expect(input).toBeHidden();
   });
 }
+
+test('in-page search recovers from incomplete syntax and clears stale results', async ({ page }) => {
+  await page.goto('/');
+  const sample = 'Search fixture [draft] found. Search fixture [draft] repeated.';
+  await page.getByRole('main').evaluate((main, text) => {
+    const paragraph = document.createElement('p');
+    paragraph.id = 'local-search-fixture';
+    paragraph.textContent = text;
+    main.append(paragraph);
+  }, sample);
+
+  await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
+  const input = page.locator('#search-input');
+  const counter = page.locator('#search-counter');
+  const paragraph = page.locator('#local-search-fixture');
+  const matches = paragraph.locator('mark');
+
+  // A user can pause midway through typing a bracketed phrase.
+  await input.fill('[draft');
+  await expect(counter).toHaveText('1 / 2');
+  await expect(matches).toHaveText(['[draft', '[draft']);
+
+  await input.fill('not-present-in-this-search-fixture');
+  await expect(counter).toBeHidden();
+  await expect(matches).toHaveCount(0);
+  await expect(paragraph).toHaveText(sample);
+
+  await input.fill('found');
+  await expect(counter).toHaveText('1 / 1');
+  await expect(matches).toHaveText('found');
+
+  await input.clear();
+  await expect(counter).toBeHidden();
+  await expect(matches).toHaveCount(0);
+  await expect(paragraph).toHaveText(sample);
+});
