@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+async function expectNoAxeViolations(builder: AxeBuilder): Promise<void> {
+  const { violations } = await builder.analyze();
+  expect(violations.map(({ id, help, nodes }) => ({
+    id,
+    help,
+    elements: nodes.map(({ target }) => target)
+  }))).toEqual([]);
+}
+
 test.beforeEach(async ({ context, baseURL }) => {
   // Preview serves the static build. Keep analytics, media, and other third parties out of the smoke test.
   await context.route('**/*', (route) =>
@@ -13,7 +22,7 @@ test('the built homepage has a named, navigable document structure', async ({ pa
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole('main')).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page })
+  await expectNoAxeViolations(new AxeBuilder({ page })
     .withRules([
       'document-title',
       'html-has-lang',
@@ -22,14 +31,7 @@ test('the built homepage has a named, navigable document structure', async ({ pa
       'button-name',
       'link-name',
       'image-alt'
-    ])
-    .analyze();
-
-  expect(violations.map(({ id, help, nodes }) => ({
-    id,
-    help,
-    elements: nodes.map(({ target }) => target)
-  }))).toEqual([]);
+    ]));
 });
 
 test('declining optional cookies keeps the notice dismissed after reload', async ({ page }) => {
@@ -72,7 +74,19 @@ test('accepting optional cookies keeps the notice dismissed after navigating and
   await expect(decline).toBeHidden();
 });
 
-test('closing chat with the keyboard returns focus to the launcher', async ({ page }) => {
+test('opened chat exposes named controls and valid ARIA', async ({ page }) => {
+  await page.goto('/');
+
+  const launcher = page.getByRole('button', { name: 'Open lui.z clone chat' });
+  await launcher.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible();
+
+  await expectNoAxeViolations(new AxeBuilder({ page })
+    .include('#chat-panel')
+    .withRules(['label', 'button-name', 'aria-valid-attr', 'aria-valid-attr-value']));
+});
+
+test('closing chat with the keyboard returns focus to the launcher', { tag: '@keyboard-smoke' }, async ({ page }) => {
   await page.goto('/');
 
   const launcher = page.getByRole('button', { name: 'Open lui.z clone chat' });
