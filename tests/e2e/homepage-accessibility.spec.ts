@@ -177,6 +177,26 @@ test.describe('mobile navigation keyboard flow', () => {
     await firstItem.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('keyboard selection leaves the mobile drawer and restores page scrolling', { tag: '@keyboard-smoke' }, async ({ page }) => {
+    await page.goto('/');
+
+    const body = page.locator('body');
+    const toggle = page.getByRole('button', { name: 'Toggle navigation menu' });
+    const drawer = page.getByRole('dialog', { name: 'Mobile Navigation' });
+    const features = drawer.getByRole('link', { name: 'Features', exact: true });
+
+    await expect(body).toHaveCSS('overflow-y', 'auto');
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(body).toHaveCSS('overflow-y', 'hidden');
+
+    await expect(features).toBeInViewport();
+    await features.press('Enter');
+    await expect(page).toHaveURL(/\/#features$/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(body).toHaveCSS('overflow-y', 'auto');
+  });
 });
 
 for (const opener of ['search button', 'keyboard shortcut'] as const) {
