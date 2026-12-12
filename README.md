@@ -135,6 +135,8 @@ The satirical lui.z chatbot answers questions about the public site. The Pages F
 
 The hero video uses adaptive HLS (HTTP Live Streaming) served from `media.justanother.engineer`. Astro builds the local poster and landing-page images into optimized assets.
 
+The Reviews carousel changes slides only through its arrows or slide buttons. The active review is the only one available to keyboard and assistive-technology navigation, so the carousel never advances away from a focused link.
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/jae-labs/pages?tab=contributing-ov-file).
