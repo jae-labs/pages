@@ -131,3 +131,36 @@ test('reduced motion shows the benchmark score and full bar without transitions'
   await expect(bar).toHaveAttribute('style', /width:\s*99\.2%/);
   await expect(bar).toHaveCSS('transition-duration', '0s');
 });
+
+test.describe('mobile navigation keyboard flow', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the collapsed drawer is skipped by Tab and hidden from assistive technology', async ({ page }) => {
+    await page.goto('/');
+
+    const toggle = page.getByRole('button', { name: 'Toggle navigation menu' });
+    const firstItem = page.locator('#nav-menu a[href="/#features"]');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.focus();
+    await page.keyboard.press('Tab');
+    await expect(firstItem).not.toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Mobile Navigation' })).toHaveCount(0);
+  });
+
+  test('Escape from a drawer link closes the navigation and restores focus', async ({ page }) => {
+    await page.goto('/');
+
+    const toggle = page.getByRole('button', { name: 'Toggle navigation menu' });
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const drawer = page.getByRole('dialog', { name: 'Mobile Navigation' });
+    const firstItem = drawer.getByRole('link', { name: 'Features', exact: true });
+    await page.keyboard.press('Tab');
+    await expect(firstItem).toBeFocused();
+
+    await firstItem.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await expect(drawer).toHaveCount(0);
+  });
+});
