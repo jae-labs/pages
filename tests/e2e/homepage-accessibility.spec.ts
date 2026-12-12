@@ -168,3 +168,33 @@ test.describe('mobile navigation keyboard flow', () => {
     await expect(toggle).toBeFocused();
   });
 });
+
+for (const opener of ['search button', 'keyboard shortcut'] as const) {
+  test(`Escape returns focus to the ${opener} origin after an in-page search`, async ({ page }) => {
+    await page.goto('/');
+
+    const origin = opener === 'search button'
+      ? page.getByRole('button', { name: 'Search', exact: true })
+      : page.getByRole('link', { name: 'Network Tools', exact: true });
+    await origin.focus();
+    await expect(origin).toBeFocused();
+    await origin.press(opener === 'search button' ? 'Enter' : 'Control+k');
+
+    const input = page.locator('#search-input');
+    await expect(input).toBeFocused();
+    await page.getByRole('main').evaluate((main) => {
+      const fixture = document.createElement('p');
+      fixture.textContent = 'Local search sample. Local search sample.';
+      main.append(fixture);
+    });
+    await input.fill('Local search sample');
+    const counter = page.locator('#search-counter');
+    await expect(counter).toHaveText('1 / 2');
+    await input.press('Enter');
+    await expect(counter).toHaveText('2 / 2');
+
+    await input.press('Escape');
+    await expect(input).toBeHidden();
+    await expect(origin).toBeFocused();
+  });
+}
