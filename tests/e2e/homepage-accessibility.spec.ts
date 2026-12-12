@@ -105,3 +105,29 @@ test('closing chat with the keyboard returns focus to the launcher', { tag: '@ke
   await page.keyboard.press('Enter');
   await expect(composer).toBeFocused();
 });
+
+test.describe('benchmark scores without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the built homepage exposes real reasoning scores without scripts', async ({ page }) => {
+    await page.goto('/');
+
+    const table = page.locator('#benchmarks').getByRole('table');
+    const flagship = table.getByRole('row', { name: /lui\.z v3\.7 Pro/ });
+    const camelid = table.getByRole('row', { name: /Camelid 3\.3-Instruct/ });
+    await expect(flagship.getByRole('cell', { name: '99.2%', exact: true })).toBeVisible();
+    await expect(camelid.getByRole('cell', { name: '72.1%', exact: true })).toBeVisible();
+  });
+});
+
+test('reduced motion shows the benchmark score and full bar without transitions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  const flagship = page.locator('#benchmarks').getByRole('row', { name: /lui\.z v3\.7 Pro/ });
+  await flagship.scrollIntoViewIfNeeded();
+  await expect(flagship.getByRole('cell', { name: '99.2%', exact: true })).toBeVisible();
+  const bar = flagship.locator('[data-benchmark-bar]');
+  await expect(bar).toHaveAttribute('style', /width:\s*99\.2%/);
+  await expect(bar).toHaveCSS('transition-duration', '0s');
+});
