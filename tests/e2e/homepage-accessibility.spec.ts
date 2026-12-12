@@ -91,7 +91,7 @@ test('the Network Tools shortcut still works after Back and preserves a cookie d
 
   await page.goBack();
   await expect(page).toHaveURL(homeUrl);
-  await expect(page.getByRole('heading', { name: /^benchmarks$/i })).toBeVisible();
+  await expect(page.locator('#benchmarks').getByRole('table')).toBeVisible();
   await expect(decline).toBeHidden();
 
   await page.keyboard.press('Control+j');
