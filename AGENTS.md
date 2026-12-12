@@ -12,7 +12,6 @@
 - Install dependencies with `pnpm install --frozen-lockfile`.
 - Install hooks with `lefthook install` (configured in `lefthook.yml`).
 - Start the static site locally with `pnpm dev`.
-- Run `make ci` (or `pnpm check`) for code changes — runs lint, type checking, tests, and the static build.
 
 ## Repository Structure
 
@@ -40,7 +39,6 @@
 - Keep chatbot provider wording vendor-generic in copy unless exact env var names are required.
 - Do not persist chat messages. Store only short-lived rate-limit counters keyed by hashed identities in KV, and exclude the chat widget from session replay.
 - Do not commit large media. Use `media.justanother.engineer` for large public assets.
-- Keep tests aligned with behavior changes. Add tests for new behavior, update tests when behavior changes, and remove tests for deleted behavior while keeping coverage for behavior that remains. Use synthetic fixtures, assert observable outcomes, and run the relevant tests before submitting changes.
 - Update `public/llms.txt` when public discovery content changes and `public/robots.txt` when crawler policy or the sitemap URL changes.
 
 ## Boundaries
@@ -48,6 +46,13 @@
 - Do not casually change SEO metadata, canonical behavior, crawler files, external links, or satirical framing.
 - Do not add secrets, private profile data, or employer-confidential information.
 - Do not downgrade tests, bypass checks, or remove coverage to make changes pass.
+
+## Testing
+
+Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
+
+- Run `make ci` (or `pnpm check`) for lint, type checking, unit tests, and the static build.
+- Run `pnpm run test:browser` to build and preview the site for Chromium accessibility and consent tests.
 
 ## Engineering Principles & Org Standards
 
