@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, test, vi } from 'vitest';
 import {
   RATE_LIMIT_MAX_REQUESTS,
@@ -92,6 +93,31 @@ describe('chat rate limiting', () => {
 });
 
 describe('chat API handler', () => {
+  test('stores only an expiring counter under a hashed identity', async () => {
+    const values = new Map<string, string>();
+    const put = vi.fn(async (key: string, value: string, _options?: { expirationTtl?: number }) => {
+      values.set(key, value);
+    });
+    const kv = { get: async (key: string) => values.get(key) ?? null, put };
+    const fetchUpstream = vi.fn().mockResolvedValue(
+      Response.json({ choices: [{ message: { content: 'Example reply' } }] })
+    );
+    const handler = createChatHandler({ fetchUpstream, now: () => 1_000 });
+    const env = { NVN_LLM_TOKEN: 'test-token', RATE_LIMIT_KV: kv };
+    const headers = { 'cf-connecting-ip': '203.0.113.10' };
+    const key = `chat-rate:${createHash('sha256').update('ip:203.0.113.10').digest('hex')}`;
+    expect((await handler(jsonRequest({ message: 'unique private message' }, headers), env)).status).toBe(200);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0][0]).toBe(key);
+    expect(JSON.parse(put.mock.calls[0][1])).toEqual({ windowStart: 1, count: 1 });
+    expect(put.mock.calls[0][2]).toEqual({ expirationTtl: 600 });
+    await handler(new Request('https://example.test/api/chat', { headers }), env);
+    expect(put).toHaveBeenCalledTimes(1);
+    values.set(key, JSON.stringify({ windowStart: 1, count: RATE_LIMIT_MAX_REQUESTS }));
+    expect((await handler(jsonRequest({ message: 'another message' }, headers), env)).status).toBe(429);
+    expect(put).toHaveBeenCalledTimes(1);
+  });
+
   test('shares one fixed-window quota between requests and read-only probes without affecting another client', async () => {
     const kv = createKv();
     let nowMs = 1_000;
