@@ -95,7 +95,8 @@ describe('chat rate limiting', () => {
 describe('chat API handler', () => {
   test('stores only an expiring counter under a hashed identity', async () => {
     const values = new Map<string, string>();
-    const put = vi.fn(async (key: string, value: string, _options?: { expirationTtl?: number }) => {
+    const put = vi.fn(async (key: string, value: string, options?: { expirationTtl?: number }) => {
+      void options;
       values.set(key, value);
     });
     const kv = { get: async (key: string) => values.get(key) ?? null, put };
