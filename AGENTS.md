@@ -48,13 +48,11 @@
 
 ## Testing
 
-Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
-
 - Run `make ci` (or `pnpm check`) for lint, type checking, unit tests, and the static build.
 - Run `pnpm run test:browser` to build and preview the site for the full Chromium accessibility, consent, and keyboard suite.
 - To also exercise the small WebKit keyboard smoke locally, install WebKit with `pnpm exec playwright install --with-deps webkit`, then run `PLAYWRIGHT_WEBKIT_SMOKE=true pnpm run test:browser --project=webkit-smoke`. PR CI runs both projects against one static preview.
 - Run `pnpm run test:coverage` for line and branch coverage of TypeScript and JavaScript in `src/` and `functions/`. Astro templates and static discovery files use composition checks and built-site browser tests; they are outside the measured source scope.
 
-## Engineering Principles & Org Standards
+## Org Standards
 
-Follow the shared JAE Labs [engineering principles](https://github.com/jae-labs/.github/blob/main/AGENTS.md#engineering-principles), [CI and security](https://github.com/jae-labs/.github/blob/main/AGENTS.md#ci-and-security), [dependencies and releases](https://github.com/jae-labs/.github/blob/main/AGENTS.md#dependencies-and-releases), and [pull request rules](https://github.com/jae-labs/.github/blob/main/AGENTS.md#pull-requests).
+Follow the shared [JAE Labs engineering standards](https://github.com/jae-labs/.github/blob/main/AGENTS.md).
