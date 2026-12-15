@@ -67,33 +67,13 @@ Resolved dependency versions are in [`pnpm-lock.yaml`](pnpm-lock.yaml).
    - Static passthrough assets: `public/`
    - Astro-optimized image assets: `src/assets/`
 
-6. Run the full local gate before pushing.
-
-   ```bash
-   pnpm check
-   ```
-
-7. Preview the production build if the change affects layout, assets, SEO, or deployment behavior.
+6. Preview the production build if the change affects layout, assets, SEO, or deployment behavior.
 
    ```bash
    pnpm preview
    ```
 
    Astro preview serves the static site. Use a configured Pages preview to test the chat API.
-
-Common commands:
-
-| Command | Purpose |
-| --- | --- |
-| `pnpm install --frozen-lockfile` | Install locked dependencies |
-| `pnpm prepare` | Install Lefthook Git hooks |
-| `pnpm dev` | Start local dev server |
-| `pnpm lint` | Run Oxlint for JS/TS and ESLint for Astro templates |
-| `pnpm typecheck` | Run Astro diagnostics |
-| `pnpm test:run` | Run unit tests once |
-| `pnpm build` | Build static output into `dist/` |
-| `pnpm check` | Run lint, typecheck, tests, and build |
-| `pnpm preview` | Preview the production build locally |
 
 ## Project Structure
 
@@ -119,13 +99,6 @@ public/                        static passthrough assets
 ## Content Model
 
 Most editable portfolio content lives in `src/config/portfolio/`, split by domain. `src/config/portfolio.ts` is the public export surface for components. Components should render that data, not duplicate it. Images that need Astro optimization belong in `src/assets/`; files that must be served unchanged belong in `public/`.
-
-## Deployment
-
-This website is automatically deployed to Cloudflare Pages via GitHub Actions CI/CD workflows on pushes to the `main` branch.
-
-- **Production:** [justanother.engineer](https://justanother.engineer)
-- **Previews:** Successful review builds for branches in this repository post a preview URL on the pull request. Fork pull requests use CI without a release deployment.
 
 ## Chatbot
 
