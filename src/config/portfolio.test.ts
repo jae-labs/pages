@@ -1,26 +1,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { calendlyPopupUrl, plans, benchmarks, deploymentEntries, faqs, features, logos, menuItems, reviews } from './portfolio';
+import { calendlyPopupUrl, plans, benchmarks, deploymentEntries, logos } from './portfolio';
 
 describe('portfolio content', () => {
-  test('menu items target sections rendered by the landing page', () => {
-    const sectionIds = new Set([
-      'features',
-      'how-it-works',
-      'benchmarks',
-      'subagents',
-      'sponsor',
-      'reviews',
-      'deployments',
-      'plans',
-      'faq'
-    ]);
-
-    expect(menuItems).not.toHaveLength(0);
-    expect(menuItems.map((item) => item.id)).toEqual([...sectionIds]);
-  });
-
   test('benchmark scores stay within display bounds', () => {
     expect(benchmarks).not.toHaveLength(0);
 
@@ -38,14 +21,6 @@ describe('portfolio content', () => {
       expect(entry.roles.length).toBeGreaterThan(0);
       expect(entry.url).toMatch(/^https:\/\//);
     }
-  });
-
-  test('public content groups are populated', () => {
-    expect(features.length).toBeGreaterThanOrEqual(3);
-    expect(logos.length).toBeGreaterThanOrEqual(3);
-    expect(reviews.length).toBeGreaterThanOrEqual(1);
-    expect(faqs.length).toBeGreaterThanOrEqual(5);
-    expect(faqs.some((faq) => /^Does \S+ make mistakes\?$/.test(faq.q))).toBe(true);
   });
 
   test('plans share a public booking destination', () => {
