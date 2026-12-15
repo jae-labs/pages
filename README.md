@@ -27,7 +27,6 @@ Under the joke: career history, public recommendations, operating style, sponsor
 
 - **Frontend:** Astro, TypeScript, Tailwind CSS, Lucide Astro
 - **Hosting & media:** Cloudflare Pages, Pages Functions, Cloudflare KV, HLS
-- **CI/CD:** GitHub Actions, Honeycomb Buildevents
 - **Monitoring:** Sentry, Pingdom, incident.io
 - **Analytics:** PostHog, Google Analytics
 
