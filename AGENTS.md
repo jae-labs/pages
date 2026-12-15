@@ -75,14 +75,11 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 ## Mission
 
 - Treat this repository as production marketing infrastructure for `justanother.engineer`.
-- Optimize for correctness, accessibility, SEO, performance, static output, and clean public presentation.
 - Preserve the satirical `lui.z` persona unless the user explicitly asks to change branding or voice.
 
-## Start Here
+## Commands
 
-- Use the Node version in `.nvmrc` and the pnpm version in `package.json`.
-- Install dependencies with `pnpm install --frozen-lockfile`.
-- Start the static site locally with `pnpm dev`.
+- `pnpm dev` — start the static site locally
 
 ## Repository Structure
 
@@ -103,7 +100,6 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 ## Change Rules
 
 - Keep portfolio text and structured content in `src/config/portfolio/`. Do not hardcode reusable portfolio copy inside components.
-- Keep components render-focused. If a page or layout grows UI-heavy, extract a focused component instead of expanding the shell.
 - Keep server-only chat logic out of client code. Never expose `NVN_LLM_TOKEN` or related secrets to the browser.
 - Preserve static output. Do not introduce SSR unless explicitly requested.
 - Use `src/assets/` for optimized imports and `public/` for unchanged public files.
