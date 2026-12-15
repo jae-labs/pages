@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -22,6 +23,13 @@ test('the built homepage has a named, navigable document structure', async ({ pa
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole('main')).toBeVisible();
 
+  const sections = await page.getByRole('navigation', { name: 'Main Navigation' })
+    .locator('a[href^="/#"]').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).hash));
+  expect(sections.length).toBeGreaterThan(0);
+  for (const hash of sections) {
+    await expect(page.locator(hash)).toHaveCount(1);
+  }
+
   await expectNoAxeViolations(new AxeBuilder({ page })
     .withRules([
       'document-title',
@@ -34,6 +42,35 @@ test('the built homepage has a named, navigable document structure', async ({ pa
     ]));
 });
 
+test('footer links reach the destinations published in llms.txt', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  const discovery = readFileSync('public/llms.txt', 'utf8');
+  const links = new Map(
+    [...discovery.matchAll(/^\s*- \[([^\]]+)\]\((https:\/\/[^)]+)\):/gm)].map(([, label, url]) => [label, url]),
+  );
+  for (const label of ['GitHub', 'LinkedIn', 'Buy Me a Coffee', 'Pingdom Status', 'Status Page']) {
+    const url = links.get(label);
+    if (!url) throw new Error(`Missing discovery link for ${label}`);
+    await expect(footer.locator(`a[href="${url}"]`)).toBeVisible();
+  }
+  await expect(footer.locator('a[href*="join.slack.com"]')).toHaveCount(0);
+});
+
+test('the poster starts loading the HLS stream only after play', async ({ page }) => {
+  const streams: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('.m3u8')) streams.push(request.url());
+  });
+  await page.goto('/');
+  const play = page.getByRole('button', { name: /Play promotional video/ });
+  await expect(play).toBeVisible();
+  expect(streams).toEqual([]);
+  await play.click();
+  await expect.poll(() => streams.length).toBeGreaterThan(0);
+  await expect(play).toBeHidden();
+});
+
 test('declining optional cookies keeps the notice dismissed after reload', async ({ page }) => {
   await page.goto('/');
 
@@ -42,6 +79,8 @@ test('declining optional cookies keeps the notice dismissed after reload', async
   await expect(decline).toBeVisible();
   await expect(accept).toBeVisible();
 
+  await expect(page.getByRole('link', { name: 'Google Analytics' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'PostHog' })).toBeVisible();
   await decline.press('Enter');
   await expect(decline).toBeHidden();
   await expect(accept).toBeHidden();
@@ -106,6 +145,11 @@ test('opened chat exposes named controls and valid ARIA', async ({ page }) => {
   const launcher = page.getByRole('button', { name: 'Open lui.z clone chat' });
   await launcher.press('Enter');
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+  await expect(page.locator('#chat-log')).toHaveAttribute('aria-live', 'polite');
+  await page.getByText(/Disclaimer: Read before sharing/).click();
+  await expect(page.getByText(/Do not share secrets/)).toBeVisible();
+  await expect(page.locator('script[src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"]')).toHaveCount(1);
 
   await expectNoAxeViolations(new AxeBuilder({ page })
     .include('#chat-panel')
