@@ -74,6 +74,10 @@ The satirical lui.z chatbot answers questions about the public site. The Pages F
 
 The hero video uses adaptive HLS (HTTP Live Streaming) served from `media.justanother.engineer`. Astro builds the local poster and landing-page images into optimized assets.
 
+## Local checks
+
+Run `make ci` to install locked dependencies, lint, type-check, test and build. After installation, use `make lint`, `make test` or `make build` individually. Run `pnpm run test:browser` separately for browser coverage.
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/jae-labs/pages?tab=contributing-ov-file).
