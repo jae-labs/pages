@@ -1,5 +1,15 @@
-.PHONY: ci
+.PHONY: ci lint test build
 
 ci:
 	pnpm install --frozen-lockfile
-	pnpm run check
+	$(MAKE) lint test build
+
+lint:
+	pnpm run lint
+	pnpm run typecheck
+
+test:
+	pnpm run test:run
+
+build:
+	pnpm run build
