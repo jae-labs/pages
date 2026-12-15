@@ -33,47 +33,14 @@ Under the joke: career history, public recommendations, operating style, sponsor
 
 ## Quick Start
 
-Use [`.nvmrc`](.nvmrc) for Node.js and [`package.json`](package.json) for the pnpm version and dependency ranges.
-Resolved dependency versions are in [`pnpm-lock.yaml`](pnpm-lock.yaml).
+Install the Node.js version in [`.nvmrc`](.nvmrc) and the pnpm version in [`package.json`](package.json), then run:
 
-1. Install dependencies.
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-   ```bash
-   pnpm install --frozen-lockfile
-   ```
-
-2. Install Lefthook Git hooks.
-
-   ```bash
-   pnpm prepare
-   ```
-
-3. Start the development server.
-
-   ```bash
-   pnpm dev
-   ```
-
-4. Open the local URL printed by Astro, usually `http://localhost:4321`.
-
-5. Edit content or components.
-
-   - Portfolio data: `src/config/portfolio/`
-   - Page sections: `src/components/landing/`
-   - Chat API logic: `src/server/chat/`
-   - Cloudflare Pages Functions: `functions/`
-   - Global layout, SEO, analytics: `src/layouts/Layout.astro`
-   - Theme tokens and global effects: `src/styles/global.css`
-   - Static passthrough assets: `public/`
-   - Astro-optimized image assets: `src/assets/`
-
-6. Preview the production build if the change affects layout, assets, SEO, or deployment behavior.
-
-   ```bash
-   pnpm preview
-   ```
-
-   Astro preview serves the static site. Use a configured Pages preview to test the chat API.
+Open the local URL printed by Astro, usually `http://localhost:4321`. Run `pnpm preview` to test the static production build (use a configured Cloudflare Pages preview to test the chat API).
 
 ## Project Structure
 
