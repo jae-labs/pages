@@ -100,13 +100,6 @@ public/                        static passthrough assets
 
 Most editable portfolio content lives in `src/config/portfolio/`, split by domain. `src/config/portfolio.ts` is the public export surface for components. Components should render that data, not duplicate it. Images that need Astro optimization belong in `src/assets/`; files that must be served unchanged belong in `public/`.
 
-## Deployment
-
-This website is automatically deployed to Cloudflare Pages via GitHub Actions CI/CD workflows on pushes to the `main` branch.
-
-- **Production:** [justanother.engineer](https://justanother.engineer)
-- **Previews:** Successful review builds for branches in this repository post a preview URL on the pull request. Fork pull requests use CI without a release deployment.
-
 ## Chatbot
 
 The satirical lui.z chatbot answers questions about the public site. The Pages Function sends prompts to a third-party inference service and uses Cloudflare KV for rate-limit counters. Google Analytics and PostHog initialize after analytics consent. PostHog receives chat interaction metadata, such as message lengths. PostHog and Sentry replay settings exclude the chat widget.
