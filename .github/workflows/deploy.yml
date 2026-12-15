@@ -3,30 +3,15 @@ name: Deploy
 on:
   push:
     branches: [main]
-  workflow_call:
-    secrets:
-      PAGES_PUBLIC_POSTHOG_KEY:
-        required: false
-      PAGES_PUBLIC_POSTHOG_HOST:
-        required: false
-      PAGES_PUBLIC_SENTRY_DSN:
-        required: false
-      PAGES_SENTRY_AUTH_TOKEN:
-        required: false
-      PAGES_PUBLIC_TURNSTILE_SITE_KEY:
-        required: false
-      PAGES_NVN_LLM_TOKEN:
-        required: false
-      CLOUDFLARE_API_TOKEN:
-        required: false
-      CLOUDFLARE_ACCOUNT_ID:
-        required: false
-      PAGES_TURNSTILE_SECRET_KEY:
-        required: false
+    paths-ignore:
+      - AGENTS.md
+      - README.md
+      - 'docs/**/*.md'
+      - '.github/workflows/**'
+      - '.github/dependabot.yml'
   workflow_dispatch: {}
 
 permissions: {}
-
 
 jobs:
   deploy:
