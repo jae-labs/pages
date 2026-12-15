@@ -1,13 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { smokeDeployment } from '../../scripts/smoke-pages.mjs';
 
-const smokeSource = readFileSync(new URL('../../scripts/smoke-pages.mjs', import.meta.url), 'utf8');
-const pageSource = readFileSync(new URL('../pages/index.astro', import.meta.url), 'utf8');
-const project = smokeSource.match(/RELEASE_HOST = \/\^\[0-9a-f\]\{8\}\\\.([\w-]+)\\\.pages\\\.dev\$\//)?.[1];
-const title = pageSource.match(/<Layout\s+title="([^"]+)"/)?.[1];
-if (!project || !title) throw new Error('Production deployment project or homepage title is missing.');
-
+const project = 'jae-pages';
+const title = 'lui.z | Test portfolio';
 const origin = `https://ae12b34f.${project}.pages.dev`;
 const asset = '/_astro/Layout.astro.aB12-CD3.js';
 const homepage = `<TITLE> ${title} </TITLE><main class="page"></main>
@@ -32,6 +27,10 @@ describe('Cloudflare deployment smoke', () => {
     ['non-HTTPS', origin.replace('https:', 'http:')],
     ['mutable build alias', `https://branch.${project}.pages.dev`],
     ['unexpected host suffix', origin + '.elsewhere.test'],
+    ['alternate port', origin + ':8443'],
+    ['credentials', origin.replace('https://', 'https://user@')],
+    ['query', origin + '/?preview=true'],
+    ['fragment', origin + '/#preview'],
     ['non-root route', origin + '/not-the-homepage'],
   ])('refuses an unsafe or mutable deployment URL: %s', async (label, value) => {
     const request = vi.fn<typeof fetch>();
