@@ -1,15 +1,20 @@
-.PHONY: ci lint test build
+.DEFAULT_GOAL := help
 
-ci:
+.PHONY: help ci lint test build
+
+help: ## Show available targets.
+	@awk 'BEGIN {FS = ":.*##[[:space:]]*"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+ci: ## Install dependencies, lint, test, and build.
 	pnpm install --frozen-lockfile
 	$(MAKE) lint test build
 
-lint:
+lint: ## Run linter and type checks.
 	pnpm run lint
 	pnpm run typecheck
 
-test:
+test: ## Run unit test suite.
 	pnpm run test:run
 
-build:
+build: ## Build production site bundle.
 	pnpm run build
