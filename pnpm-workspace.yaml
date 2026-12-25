@@ -1,0 +1,10 @@
+overrides:
+  css-what: ^8.1.0
+
+allowBuilds:
+  core-js: false
+  lefthook: true
+
+permissions:
+  posthog-js:
+    skills: false
