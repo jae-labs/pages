@@ -3,7 +3,9 @@ overrides:
 
 allowBuilds:
   core-js: false
+  esbuild: true
   lefthook: true
+  workerd: true
 
 permissions:
   posthog-js:
