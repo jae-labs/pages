@@ -121,21 +121,26 @@ test('the Network Tools shortcut still works after Back and preserves a cookie d
   await expect(decline).toBeHidden();
 
   const homeUrl = page.url();
+  const chat = page.locator('#lui-z-chat');
+  await expect(chat).toHaveCount(1);
   const toolsFrame = page.getByRole('main').getByTitle(/Network Tools$/);
 
   await page.keyboard.press('Control+j');
   await expect(page).toHaveURL(/\/tools\/?$/);
   await expect(toolsFrame).toBeVisible();
+  await expect(chat).toHaveCount(0);
   await expect(decline).toBeHidden();
 
   await page.goBack();
   await expect(page).toHaveURL(homeUrl);
+  await expect(chat).toHaveCount(1);
   await expect(page.locator('#benchmarks').getByRole('table')).toBeVisible();
   await expect(decline).toBeHidden();
 
   await page.keyboard.press('Control+j');
   await expect(page).toHaveURL(/\/tools\/?$/);
   await expect(toolsFrame).toBeVisible();
+  await expect(chat).toHaveCount(0);
   await expect(decline).toBeHidden();
 });
 
