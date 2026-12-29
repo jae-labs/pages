@@ -80,6 +80,16 @@ describe('public discovery files', () => {
     expect(mediaSrc).toContain('blob:');
   });
 
+  test('headers allow the Games and Tools iframe origins', () => {
+    const frameSrc = extractCspDirective(readPublicFile('_headers'), 'frame-src');
+    const sources = frameSrc?.split(/\s+/) ?? [];
+    for (const page of ['pages/games.astro', 'pages/tools.astro']) {
+      const src = readSourceFile(page).match(/<iframe[\s\S]*?\ssrc="([^"]+)"/);
+      expect(src).not.toBeNull();
+      expect(sources).toContain(new URL(src![1]).origin);
+    }
+  });
+
   test('headers allow Google Analytics domains under img-src', () => {
     const headers = readPublicFile('_headers');
     const imgSrc = extractCspDirective(headers, 'img-src');
